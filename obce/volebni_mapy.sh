@@ -41,19 +41,17 @@ source ../společné/info.sh
 
 source ./pomocne.sh
 
-# konvence názvů? (vysledky_cr_cisloobce --> vysledky_obce_cisloobce)
-
 # Nápověda
 
 source ./nápověda.sh
 
-#############################
-# Hlavní program
-#############################
+############################################################
+# Hlavní program                                           #
+############################################################
 
-############################################################
-# Možnosti                                                 #
-############################################################
+#############################
+# Možnosti                  #
+#############################
 
 case $1 in
    -h) # zobrazí nápovědu
@@ -133,6 +131,9 @@ esac
 zpracovani_dat() {
    local volby="$1"
    local kodstatut="$2"
+   if ! test -f "$4-univerzal.csv"; then
+      cp "$4.csv" "$4-univerzal.csv"
+   fi
    python3 "$adresar_instalace/vytvorit_seznam_subjektu.py" --volby "$volby" --obec "$kodstatut"
    python3 "$adresar_instalace/legenda.py" --volby "$volby" --obec "$kodstatut"
    python3 "$adresar_instalace/pridat_barvy.py" --volby "$volby" --obec "$kodstatut"
@@ -166,18 +167,15 @@ obvody_n_k() {
    fi
 }
 
+kodstatut=$(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$4" --vratit "kodstatut") # pokud jde o statutární město nebo běžnou obec, vrátí kód, který byl zadán v parametru obec; pokud jde o samosprávný obvod/městkou část, vrátí příslušný kód
+
 if [ "$1" == "-n" ] || [ "$1" == "-S" ]; then # data z RÚIANu + data pro sněmovní volby mají stejný formát, zbytek je ve formátu stejném jako volby 2022
-   # zpracování statutárních měst se samosprávnými částmi může trvat docela dlouho, přidat možnost zpracovat místní části samostatně
-   # $1 = -n
-   # $2 = volby
-   # $3 = zdroj
-   # $4 = obec
-   if ! [ -e "$adresar_voleb/kvrzcoco.ndjson" ]; then # volebni_okrsky.ndjson ověřit existenci
+   # $1 -n, $2 volby, $3 zdroj, $4 obec
+   if ! [ -e "$adresar_voleb/kvrzcoco.ndjson" ]; then
       csv2json -r ";" -n "$adresar_instalace/../sada/$2/kvrzcoco.csv" > "$adresar_voleb/kvrzcoco.ndjson" # seznam všech zastupitelstev; převedeno přes d3-dsv
    fi
    # zde řešíme zdroj map pro vykreslení
    if [ "$3" == "RÚIAN" ]; then
-      kodstatut=$(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$4" --vratit "kodstatut")
       if $(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$4" --vratit "jesamospravny"); then # samosprávný obvod         
          # if test -d "$adresar_voleb/obce/$kodstatut/$4"; then rm -r "$adresar_voleb/obce/$kodstatut/$4"; fi pokud se spustí znovu, původní složla se smaže
          if ! test -f "$adresar_voleb/$kodstatut.zip"; then
@@ -222,7 +220,6 @@ if [ "$1" == "-n" ] || [ "$1" == "-S" ]; then # data z RÚIANu + data pro sněmo
          shp2json -n --encoding=utf-8 "$adresar_instalace/../okrsky/$3/okrsky.shp" | ndjson-map 'd.id = d.properties.Momc==0?d.properties.Obec + "-" + d.properties.Cislo:d.properties.Momc + "-" + d.properties.Cislo, d' > "$adresar_voleb/volebni_okrsky.ndjson"
          geo2topo -n tracts="$adresar_voleb/volebni_okrsky.ndjson" > "$adresar_voleb/volebni_okrsky-topo.json"
       fi
-      kodstatut=$(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$4" --vratit "kodstatut")
       if $(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$4" --vratit "jesamospravny"); then # samosprávný obvod
          # if test -d "$adresar_voleb/obce/$kodstatut/$4"; then rm -r "$adresar_voleb/obce/$kodstatut/$4"; fi pokud se spustí znovu, původní složla se smaže
          mkdir -p "$adresar_voleb/obce/$kodstatut/$4"
@@ -259,9 +256,6 @@ if [ "$1" == "-S" ]; then
       cd "$obec"
       # zpracování statutárního zastupitelstva
       # zde vytvorit_statistiky.py není potřeba, jelikož statistiky k volbám do statutárního zastupitelstva již máme
-      if ! test -f "$4-univerzal.csv"; then
-         cp "$4.csv" "$4-univerzal.csv"
-      fi
       zpracovani_dat "$2" "$4"
       echo "-S" > .zpracováno
    else # zpracování běžné obce
@@ -275,9 +269,6 @@ fi
 
 if [ "$1" == "-n" ]; then
    obvody_n_k "$2" "$4"
-   if ! test -f "$4-univerzal.csv"; then
-      cp "$4.csv" "$4-univerzal.csv"
-   fi
    zpracovani_dat "$2" "$4"
    echo "-n" > .zpracováno
    if [ "$5" == "auto" ]; then
@@ -286,9 +277,8 @@ if [ "$1" == "-n" ]; then
 fi
 
 if [ "$1" == "-k" ]; then
-   # --volby "$2" --obec "$3" --koalice "$4" --nazevkoalice "$5" --zkratka "$6"
+   # $1 -k, volby $2, obec $3, koalice $4, nazevkoalice $5, zkratka $6
    obvody_n_k "$2" "$3"
-   kodstatut=$(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$3" --vratit "kodstatut")
    if $(python3 "$adresar_instalace/jestatut.py" --volby "$2" --obec "$3" --vratit "jesamospravny"); then # samosprávný obvod
       cd "$adresar_voleb/obce/$kodstatut/$3" || exit
    elif (( $kodstatut == 0 )); then
