@@ -25,6 +25,99 @@ router.get('/vypsat-volby', (req, res, next) => {
     });
 });
 
+router.get('/centrum-stahovani/', (req, res, next) => {
+    let adresar_sad = `${cwd()}/../sada`
+    if(!fs.existsSync(adresar_sad)) {
+        fs.mkdirSync(adresar_sad)
+        fs.writeFileSync(`${adresar_sad}/config.json`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
+    }
+
+    let nastaveni = fs.readFileSync(`${adresar_sad}/config.json`)
+    res.render(`${cwd()}/centrum-stahování.html`, {nastaveni})
+})
+
+router.post('/nastaveni', (req, res, next) => {
+    switch (req.query.nastaveni) {
+        case "sada":
+            let podle_potreby
+            let smazat
+
+            console.log(req.body)
+
+            if(req.body["podle-potreby"] == undefined) {
+                podle_potreby = false
+            } else {
+                podle_potreby = true
+            }
+
+            if(req.body["smazat"] == undefined) {
+                smazat = false
+            } else {
+                smazat = true
+            }
+
+            fs.writeFileSync(`${cwd()}/../sada/config.json`, `{"data-na-vyzadani": ${podle_potreby}, "smazat-po-pouziti": ${smazat}}`)
+            res.redirect(req.headers.referer)
+            break;
+    
+        default:
+            break;
+    }
+})
+
+router.post('/github', (req, res, next) => {
+    if(Object.keys(req.query).length == 0) {
+        return res.redirect("https://github.com/dominikbocek/MarkO")
+    }
+
+    if(req.query.stahnout == undefined) {
+        return res.sendStatus(404)
+    }
+
+    switch (req.query.stahnout) {
+        case "celasada":
+            // stažení z adresy https://github.com/dominikbocek/MarkO_sada/archive/refs/heads/main.zip
+            pomocnefunkce.stahnout('https://github.com/dominikbocek/MarkO_sada/archive/refs/heads/main.zip', `${cwd()}/../sada.zip`, res)
+            //res.sendStatus(204)
+            break;
+        case "":
+            return res.redirect("https://www.youtube.com/watch?v=vG6zG3nanXY")
+        default:
+            let volby = req.body.volby
+            //console.log(req)
+            //return 0
+            async function zjistit_soubory_ke_stazeni(slozka) {
+                try {
+                    const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
+                    if (!github_api_json.ok) {
+                        throw new Error(github_api_json.status);
+                    }
+
+                    const soubory = await github_api_json.json()
+
+                    //console.log(soubory)
+
+                    //return res.send('konec');
+
+                    if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
+                        fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
+                    }
+
+                    for (let klic of soubory) {
+                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                    }
+                    //res.sendStatus(204)
+                } catch (error) {
+                    console.log(error)
+                } 
+            }
+            volby.forEach(element => {
+                zjistit_soubory_ke_stazeni(element)
+            });
+            break;
+    }
+})
+
 
 /////////////////////////////////////
 // SEKCE ZRACOVÁNÍ VÝSLEDKŮ VOLEB //

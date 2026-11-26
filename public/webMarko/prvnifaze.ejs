@@ -1,14 +1,22 @@
 <h2>Vyberte si ze seznamu voleb</h2>
 <div style="display: flex;align-items: center;justify-content: center;gap: 10px;box-sizing: border-box;">
-    <form>
-        <select id="seznamvoleb" name="volby" class="form-select" style="display: inline; width: fit-content;">
-        <%
+    <%
         seznamvoleb = JSON.parse(locals.seznamvoleb)
-        seznamvoleb.forEach(element => {
-            %><option><%- element %></option><%
-        });
-        %>
-        </select>
-        <button class="btn" hx-post="/okrskove-mapy" hx-target="#faze0" hx-target-error="#selhani">Potvrdit</button>
+        console.log(seznamvoleb.length)
+        if(seznamvoleb.length > 0) {%>
+            <form>
+                <select id="seznamvoleb" name="volby" class="form-select" style="display: inline; width: fit-content;">
+                <%
+                seznamvoleb.forEach(element => {
+                    %><option><%- element %></option><%
+                });
+                %></select>
+                <button class="btn" hx-post="/okrskove-mapy" hx-target="#faze0" hx-target-error="#selhani">Potvrdit</button>
+            </form>
+            <%
+        } else {%>
+            <p>Momentálně nemáte stažená data k žádným volbám. Chcete je stáhnout?</p>
+            <div><button onclick="location.href='/centrum-stahovani'">ANO</button><button>NE</button></div>
+        <%} %>
     </form>
 </div>

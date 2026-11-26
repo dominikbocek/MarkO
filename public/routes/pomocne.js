@@ -2,7 +2,10 @@ const express = require('express');
 const { chdir, cwd } = require('node:process');
 const fs = require('fs');
 const { exec, execSync } = require('child_process');
-const chyby = require('./chyby.js')
+const chyby = require('./chyby.js');
+const { Readable, Transform } = require('stream');
+const { pipeline } = require('stream/promises');
+const path = require('node:path');
 
 function nacistJSON(volby) {
     let soubor = `${cwd()}/../sada/${volby}/info.json`
@@ -151,4 +154,48 @@ prehled.get(["/prehled", "/"], (req, res, next) => {
     return res.render(`${cwd()}/společné/volby/volby.ejs`, { info , obvody:seznam_obvodu, nazvy:seznam_nazvu_obvodu})
 })
 
-module.exports = {nacistJSON, urllomitka, overeni, prehled}
+async function stahnout(url, umisteni, res, velikost = undefined) {
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        console.log(response.headers.get('content-length'))
+
+        const totalSize = velikost==undefined?response.headers.get('content-length'):velikost;
+        console.log(totalSize)
+
+        let downloaded = 0;
+
+        if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+
+        const progress = new Transform({
+            transform(chunk, encoding, callback) {
+                downloaded += chunk.length;
+
+                //if (totalSize > 0) {
+                    const percentage = (downloaded / totalSize * 100).toFixed(3);
+                    const nazev_souboru = path.basename(umisteni)
+
+                    res.write(`data: {"průběh": ${percentage}, "soubor": "${nazev_souboru}"}\n\n`)
+                    console.log(percentage)
+                //}
+
+                callback(null, chunk);
+            }
+        });
+
+        await pipeline(
+            Readable.fromWeb(response.body),
+            progress,
+            fs.createWriteStream(umisteni)
+        );
+
+    } catch (error) {
+        throw new Error(`Chyba při stahování souboru: ${error}`);
+    }
+}
+
+module.exports = {nacistJSON, urllomitka, overeni, stahnout, prehled}

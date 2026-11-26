@@ -1189,6 +1189,15 @@
     "path": "node_modules\\source-map-js",
     "licenseFile": "node_modules\\source-map-js\\LICENSE"
   },
+  "sse.js@2.8.0": {
+    "licenses": "Apache-2.0",
+    "repository": "https://github.com/mpetazzoni/sse.js",
+    "publisher": "Maxime Petazzoni",
+    "email": "maxime.petazzoni@bulix.org",
+    "url": "https://www.bulix.org",
+    "path": "node_modules\\sse.js",
+    "licenseFile": "node_modules\\sse.js\\LICENSE"
+  },
   "statuses@2.0.2": {
     "licenses": "MIT",
     "repository": "https://github.com/jshttp/statuses",
@@ -1385,3 +1394,4 @@
     "licenseFile": "node_modules\\xmlchars\\LICENSE"
   }
 }
+
