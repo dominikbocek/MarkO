@@ -1,0 +1,18 @@
+[
+    {
+        "rok": "2022",
+        "url": "https://volby.gov.cz/opendata/prez2023/geo/vol_okrsky_2022g100.zip"
+    },
+    {
+        "rok": "2024",
+        "url": "https://volby.gov.cz/opendata/kz2024/geo/vol_okrsky_2024g100.zip"
+    },
+    {
+        "rok": "2025",
+        "url": "https://geodata.csu.gov.cz/as/data/distribuce/Hosted/Volebni_okrsky_2025_gdb/FeatureServer/0/shp.zip"
+    },
+    {
+        "rok": "2026",
+        "url": "https://geodata.csu.gov.cz/as/data/distribuce/Hosted/Volebn%C3%AD_okrsky_ZO2026/FeatureServer/0/shp.zip"
+    }
+]
