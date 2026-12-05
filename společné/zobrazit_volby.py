@@ -1,9 +1,11 @@
 import os
 import json
 
-os.chdir("../")
-seznam = os.listdir("sada")
-dirs = sorted(seznam)
-if ".DS_Store" in dirs:
-    dirs.remove(".DS_Store")
-print(json.dumps(dirs))
+os.chdir("../sada")
+seznam = os.listdir(".")
+seznam = sorted(seznam)
+volby = []
+for adresar in seznam:
+    if os.path.exists(f"{os.getcwd()}/{adresar}/info.json"):
+        volby.append(adresar)
+print(json.dumps(volby))
