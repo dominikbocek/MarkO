@@ -155,33 +155,29 @@ prehled.get(["/prehled", "/"], (req, res, next) => {
 })
 
 async function stahnout(url, umisteni, res, velikost = undefined) {
+    if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+
     try {
         const response = await fetch(url);
 
         if (!response.ok) {
+            res.write("event: chyba\ndata: {\"hlášení\": \"Spojení nebylo navázáno, bylo přerušeno nebo cílový zdroj není dostupný.\"}\n\n")
             throw new Error(`HTTP ${response.status}`);
         }
 
-        console.log(response.headers.get('content-length'))
-
         const totalSize = velikost==undefined?response.headers.get('content-length'):velikost;
-        console.log(totalSize)
 
         let downloaded = 0;
-
-        if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
 
         const progress = new Transform({
             transform(chunk, encoding, callback) {
                 downloaded += chunk.length;
 
-                //if (totalSize > 0) {
-                    const percentage = (downloaded / totalSize * 100).toFixed(3);
-                    const nazev_souboru = path.basename(umisteni)
 
-                    res.write(`data: {"průběh": ${percentage}, "soubor": "${nazev_souboru}"}\n\n`)
-                    console.log(percentage)
-                //}
+                const percentage = (downloaded / totalSize * 100).toFixed(3);
+                const nazev_souboru = path.basename(umisteni)
+
+                res.write(`data: {"průběh": "${percentage}", "soubor": "${nazev_souboru}"}\n\n`)
 
                 callback(null, chunk);
             }
@@ -194,7 +190,8 @@ async function stahnout(url, umisteni, res, velikost = undefined) {
         );
 
     } catch (error) {
-        throw new Error(`Chyba při stahování souboru: ${error}`);
+        console.log(error)
+        res.write("event: chyba\ndata: {\"hlášení\": \"Spojení nebylo navázáno, bylo přerušeno nebo cílový zdroj není dostupný.\"}\n\n")
     }
 }
 

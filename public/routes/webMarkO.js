@@ -33,7 +33,7 @@ router.get('/centrum-stahovani/', (req, res, next) => {
     }
 
     let nastaveni = fs.readFileSync(`${adresar_sad}/config.json`)
-    res.render(`${cwd()}/centrum-stahování.html`, {nastaveni})
+    res.render(`${cwd()}/centrum stahování/index.html`, {nastaveni, sekce: req.query.sekce})
 })
 
 router.post('/nastaveni', (req, res, next) => {
@@ -83,9 +83,7 @@ router.post('/github', (req, res, next) => {
         case "":
             return res.redirect("https://www.youtube.com/watch?v=vG6zG3nanXY")
         default:
-            let volby = req.body.volby
-            //console.log(req)
-            //return 0
+
             async function zjistit_soubory_ke_stazeni(slozka) {
                 try {
                     const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
@@ -95,10 +93,6 @@ router.post('/github', (req, res, next) => {
 
                     const soubory = await github_api_json.json()
 
-                    //console.log(soubory)
-
-                    //return res.send('konec');
-
                     if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
                         fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
                     }
@@ -106,18 +100,46 @@ router.post('/github', (req, res, next) => {
                     for (let klic of soubory) {
                         await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
                     }
-                    //res.sendStatus(204)
+
                 } catch (error) {
-                    console.log(error)
+                    throw new Error(`Chyba při stahování souboru: ${error}`);
                 } 
             }
-            volby.forEach(element => {
-                zjistit_soubory_ke_stazeni(element)
-            });
+
+            (async () => {
+                let volby = req.body.volby
+                for (let polozka of volby) {
+                    await zjistit_soubory_ke_stazeni(polozka)
+                }
+            })()
             break;
     }
 })
 
+router.post('/shp', (req, res, next) => {
+    console.log(req.body)
+    switch (req.query.stahnout) {
+        case "vse":
+            (async () => {
+                let zdroj = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
+                for (let polozka of zdroj) {
+                    await pomocnefunkce.stahnout(polozka["url"], `${cwd()}/../okrsky/volební/${polozka["rok"]}/${polozka["rok"]}.zip`, res)
+                }
+            })()
+            break;
+        case "":
+            return res.redirect("https://www.youtube.com/watch?v=vG6zG3nanXY")
+        default:
+            (async () => {
+                let mapy = req.params.mapy
+                let seznam_map = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
+                for (let mapa of mapy) {
+                    await pomocnefunkce.stahnout()
+                }
+            })
+            break;
+    }
+})
 
 /////////////////////////////////////
 // SEKCE ZRACOVÁNÍ VÝSLEDKŮ VOLEB //
