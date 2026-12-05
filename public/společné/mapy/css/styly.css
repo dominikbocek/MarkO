@@ -160,7 +160,7 @@ dialog::backdrop {
   stroke-width: 2px;
 }
 
-.protektorat, .okresy1950, .okresy1960 {
+#mapa .vrstva path {
   stroke-width: 2px;
   stroke-linejoin: round;
 }
