@@ -5,11 +5,19 @@ var height = +svg.attr("height")
 
 let delka = 2000
 
+let rozsahPriblizeni = [1, 10]
+
 let zoom = d3.zoom()
-	.scaleExtent([1, 10])
+	.scaleExtent(rozsahPriblizeni)
     .duration(delka)
     .translateExtent([[0, 0], [1450, 750]])
 	.on('zoom', handlezoom);
+
+let zoomBezAnimace = d3.zoom()
+	.scaleExtent(rozsahPriblizeni)
+	.duration(0)
+	.translateExtent([[0, 0], [1450, 750]])
+	.on('zoom', handlezoom)
 
 function initEvents() {
 	d3.select('#zoom-in').on('click', zoomIn);
@@ -82,3 +90,5 @@ function panDown() {
 
 initEvents();
 initzoom()
+
+export {zoomBezAnimace}
