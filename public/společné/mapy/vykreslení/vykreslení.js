@@ -1,4 +1,4 @@
-export async function vykresleni_zaklad(geodata, statistiky) {
+export async function vykresleni_zaklad(geodata) {
 
     let subunits
 
@@ -42,16 +42,6 @@ export async function vykresleni_zaklad(geodata, statistiky) {
             subunits.features = subunits.features.filter(function(element) {if(element["properties"]["kod_mco"] !== null) {return element["properties"]["kod_mco"].startsWith(parametry.id_obce)}})
         }
     }
-
-    subunits.features.forEach(element => {
-        statistiky.filter(function(element2) {
-        if (element2["id"] == element["id"]) {
-            let naz_obec = element.properties.naz_obec
-            element.properties = element2
-            element.properties.naz_obec = naz_obec
-        }
-        })
-    });
 
     return subunits
 }
