@@ -1,0 +1,45 @@
+<!-- sekce pro vrstvy -->
+        <section id="vrstvy">
+            <form action="">
+                <ul></ul>
+                <button type="button" id="vse">Stáhnout vše</button>
+                <button type="submit">Stáhnout</button>
+            </form>
+            <button>Přidat vlastní vrstvu</button>
+            <dialog>
+                <form action="">
+                        <div>
+                                <label for="">název vrstvy</label><input type="text" name="" id="">
+                        </div>
+                        <div>
+                                <label for="">url vrstvy</label><input type="url" name="" id="">
+                        </div>
+                        <div>
+                                <label for="">stáhnout</label><input type="checkbox">
+                        </div>
+                </form>
+            </dialog>
+        </section>
+        <script type="module">
+                let zdroje = await d3.json("/společné/mapy/vrstvy/vrstvy.json")
+
+                zdroje.forEach(element => {
+                        let polozka = document.createElement("li")
+
+                        let vrstva = document.createElement("input")
+                        vrstva.type = "checkbox"
+                        vrstva.value = element["puvodniurl"]
+                        vrstva.name = "vrstva"
+                        vrstva.id = element["název"]
+
+                        polozka.appendChild(vrstva)
+
+                        let popis = document.createElement("label")
+                        popis.setAttribute("for", element["název"])
+                        popis.innerText = element["název"]
+
+                        polozka.appendChild(popis)
+
+                        document.getElementById("vrstvy").querySelector("form").querySelector("ul").appendChild(polozka)
+                });
+        </script>
