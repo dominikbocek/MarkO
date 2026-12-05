@@ -1,18 +1,23 @@
 import { legenda_skala, color } from "/společné/mapy/legendy/legenda-skala.js"
-import { nactenimapy, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
-import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
-
+import { nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
 import { vykresleni_komunalni_volby_celostat } from "/společné/mapy/vykreslení/obce/účast-stát.js" // jsem líný kvůli takové hovadině zavádět dynamický import
 
-async function vykresleni_univerzalni(svg) {
+async function vykresleni_univerzalni(svg, subunits) {
   // vykreslení mapy
 
   const legendaelement = d3.select("#legenda")
 
-  const data = await nactenimapy(parametry.data)
-  const csv = await nactenicsv(parametry.statistiky)
+  const statistiky = await nactenicsv(parametry.statistiky)
 
-  const subunits = await vykresleni_zaklad(data, csv)
+  subunits.features.forEach(element => {
+    statistiky.filter(function(element2) {
+      if (element2["id"] == element["id"]) {
+        let naz_obec = element.properties.naz_obec
+        element.properties = element2
+        element.properties.naz_obec = naz_obec
+      }
+      })
+  });
 
   const procentualnirozsah = parametry.rozsah
 

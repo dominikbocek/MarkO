@@ -21,6 +21,12 @@ if(kezobrazeni.length > 0) {
     pocetnastaveni +=1
     %>
     <script>
+        const vrstvyjson = JSON.parse('<%- JSON.stringify(kezobrazeni) %>') //sesumírovat všechny selectory
+    </script>
+    <script type="module">
+        import { vykreslit_vrstvu } from "/společné/mapy/vrstvy/vrstvy.js"
+        import { zoomBezAnimace } from "/společné/mapy/js/zoom.js"
+
         function zpracovatvrstvu() {
             // reset zobrazení
             <% kezobrazeni.forEach(element => {
@@ -31,20 +37,25 @@ if(kezobrazeni.length > 0) {
                 <% kezobrazeni.forEach(element => {
                     %>case "<%= element['název'] %>":
                         document.getElementById('<%= element["selector"] %>').style.display = 'inline'
-                        document.getElementById("vrstvy").setAttribute("data-selector", '<%= element["selector"] %>')
+                        document.getElementById("vrstvy").setAttribute("data-selector", '<%= element["selector"] %>');
+                        vykreslit_vrstvu(vrstvyjson[vrstvyjson.length - 1]["data"], '<%= element["selector"] %>', vrstvyjson.filter(function(element) {return element["název"] == '<%= element["název"] %>'})[0]["data"])
+                        zoomBezAnimace.scaleTo(d3.select('#mapa'), d3.zoomTransform(d3.select('#mapa').node())['k'], [d3.zoomTransform(d3.select('#mapa').node())['x'], d3.zoomTransform(d3.select('#mapa').node())['y']])
                     //document.querySelector('#datahub').style.display = this.checked ? 'inline' : 'none'; if(this.checked) {nazev += ' - okresy 1960'} else {nazev = nazev.replace(' - okresy 1960', '')}
-                        break;<%
+                        break;
+                <%
                 }); %>
                     default:
                         break;
             }
         }
-    
-    let vrstvyjson = JSON.parse('<%- JSON.stringify(kezobrazeni) %>') //sesumírovat všechny selectory
+
+        window.zoomBezAnimace = zoomBezAnimace
+
+        document.getElementById("vrstvy").onchange = zpracovatvrstvu
     </script>
     <div>
         <h3>Vrstvy</h3>
-        <select id="vrstvy" class="form-select" style="display: block;" onchange="zpracovatvrstvu()">
+        <select id="vrstvy" class="form-select" style="display: block;">
             <option value="" selected disabled style="display: none;">vyber vrstvu</option>
             <option value="žádná">žádná</option>
             <% kezobrazeni.forEach(element => {

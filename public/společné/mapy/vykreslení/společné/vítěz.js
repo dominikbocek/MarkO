@@ -1,17 +1,23 @@
 import { legenda_normalni } from "../../legendy/legenda-normalni.js"
-import { nactenimapy, nactenistran, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
-import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
+import { nactenistran, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
 
-export async function vykresleni(svg, druhvoleb) {
+export async function vykresleni(svg, subunits, druhvoleb) {
   // vykreslení mapy
 
-  let legendaelement = d3.select("#legenda")
+  const legendaelement = d3.select("#legenda")
 
-  const data = await nactenimapy(parametry.data)
   const strany = await nactenistran(parametry.legendazdroj)
-  const csv = await nactenicsv(parametry.statistiky)
+  const statistiky = await nactenicsv(parametry.statistiky)
 
-  const subunits = await vykresleni_zaklad(data, csv)
+  subunits.features.forEach(element => {
+    statistiky.filter(function(element2) {
+      if (element2["id"] == element["id"]) {
+        let naz_obec = element.properties.naz_obec
+        element.properties = element2
+        element.properties.naz_obec = naz_obec
+      }
+      })
+  });
 
   var projection = d3.geoMercator()
     //.center(d3.geoCentroid(subunits)) //střed ČR
@@ -69,7 +75,6 @@ export async function vykresleni(svg, druhvoleb) {
   legenda_normalni(legendaelement, strany, druhvoleb)
 
   return {
-    subunits: subunits,
     strany: strany
   }
 }

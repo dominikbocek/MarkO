@@ -4,6 +4,8 @@
     <section>
       <div id="nacitani">
         <div class="nacitacianimace"></div>
+        <span>načítání vrstev...</span>
+        <span>načítání mapy...</span>
       </div>
       <div id="otocit">
         <p>Tak zas po přetočení...</p>
@@ -41,7 +43,7 @@
             <g id="vysledky" style="cursor: all-scroll;"></g>
             <% const vrstvy = JSON.parse(include('vrstvy/vrstvy.json')) %>
             <% vrstvy.forEach(element => {%>
-              <g id='<%- element["selector"] %>' style="display: none;"></g><%
+              <g id='<%- element["selector"] %>' class="vrstva" style="display: none;"></g><%
             }); %>
           </svg>
         </div>
@@ -86,31 +88,55 @@
     </section>
     <!-- vykreslení mapy -->
     <script type="module">
+      import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
       import { vykresleni } from '<%- urlvykresleni%>'
       import { infobox } from "/společné/mapy/info/info základ.js"
       import { info } from '<%- urlinfo%>'
-      import { vykreslit_vrstvu } from "/společné/mapy/vrstvy/vrstvy.js"
+      import { nactenimapy } from "/společné/mapy/vykreslení/načtení.js"
       import * as Zoom from "/společné/mapy/js/zoom.js"
 
 
       if(parametry.typzobrazeni == "samostatné") {if(parametry.hledanastrana == null) {document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible"}}
 
-      vykresleni(d3.select("#mapa g"), parametry.druh)
-      .then(function({subunits, strany}) {
-        infobox(subunits, strany, info)
-        if(typeof(vrstvyjson) !== "undefined") {
-          vrstvyjson.forEach(element => {// způsobuje lagy
-            vykreslit_vrstvu(subunits, element)
-          });
+      const data = await nactenimapy(parametry.data)
+      const subunits = await vykresleni_zaklad(data) // načtení mapy území
+
+      let nactenivrstevdokonceno = false
+      let nactenimapydokonceno = false
+
+      if(typeof(vrstvyjson) !== "undefined") {
+        nactenivrstevdokonceno = await (async() => {
+          for (let index = 0; index < vrstvyjson.length; index++) {
+            const vrstva = vrstvyjson[index];
+            vrstva["data"] = await nactenimapy(vrstva["url"])
+          }
+
+          return true
+        })()
+      }
+
+      const intervaldokonceno = setInterval(function() {
+        if(nactenivrstevdokonceno && nactenimapydokonceno) {
+          document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible";
+          clearInterval(intervaldokonceno)
         }
+      }, 2000)
+
+      vrstvyjson.push({"název": "území", "data": subunits})
+
+      vykresleni(d3.select("#mapa g"), subunits, parametry.druh)
+      .then(function({strany}) {
+        infobox(subunits, strany, info)
+        nactenimapydokonceno = true
         document.getElementById("stahnout").onclick = function() {stahnout(subunits)}
       })
       .catch(function(error) {
         console.error(error)
-        document.getElementById("stahnout").remove()
+        document.getElementById("nastroje").remove()
+        document.getElementById("otevrit-legendu").remove()
       })
       .finally(function() {
-        document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible";
+        //document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible";
       })
 
     //popisek
