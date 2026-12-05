@@ -1,5 +1,5 @@
 const svg = document.getElementById("mapa")
-let hlaska = function(text) {return `<text x='50%' y='50%' text-anchor='middle' transform='translate(-50,-50)' fill='red' font-size='16'>${text}</text>`}
+let hlaska = function(text) {return `<text x='50%' y='50%' text-anchor='middle' fill='red' font-size='16'>${text}</text>`}
 
 function chyba(hlaseni, url) {
   svg.innerHTML = hlaska(`Chyba při načítání dat. Adresa ${url} není dostupná. Soubor pravděpodobně neexistuje.`);
