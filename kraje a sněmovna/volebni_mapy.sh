@@ -12,13 +12,13 @@ Overeni() {
    local sada="$1"
    if [ "$sada" == "" ]; then
       echo "Nezadali jste žádné volby."
-      exit
+      exit 1
    fi
    eval local seznam_souboru=$(python3 ./soubory.py --volby "$sada")
    for i in "${seznam_souboru[@]}"; do
       if ! test -f "../sada/$sada/$i"; then
          echo "Soubor $i neexistuje. Program nemůže pokračovat."
-         exit
+         exit 1
       fi
    done
    adresar_voleb="$(realpath "../public/volby")/$sada"

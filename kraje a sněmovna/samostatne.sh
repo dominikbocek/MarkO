@@ -5,7 +5,7 @@ Overeni() {
    local volby="$1"
    if [ "$volby" == "" ]; then
       echo "Nezadali jste žádné volby."
-      exit
+      exit 1
    fi
    adresar_voleb="$(realpath "../public/volby/$volby")"
    adresar_instalace="$(realpath .)"
