@@ -1,16 +1,22 @@
 import { legenda_skala, color } from "../../legendy/legenda-skala.js"
-import { nactenimapy, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
-import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
+import { nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
 
-export async function vykresleni(svg) {
+export async function vykresleni(svg, subunits) {
   // vykreslení mapy
 
   const legendaelement = d3.select("#legenda")
 
-  const data = await nactenimapy(parametry.data)
-  const csv = await nactenicsv(parametry.csv)
+  const statistiky = await nactenicsv(parametry.csv)
 
-  const subunits = await vykresleni_zaklad(data, csv)
+  subunits.features.forEach(element => {
+    statistiky.filter(function(element2) {
+      if (element2["id"] == element["id"]) {
+        let naz_obec = element.properties.naz_obec
+        element.properties = element2
+        element.properties.naz_obec = naz_obec
+      }
+      })
+  });
 
   const procentualnirozsah = parametry.rozsah
 
@@ -30,8 +36,4 @@ export async function vykresleni(svg) {
     .attr("d", path)
 
   legenda_skala(legendaelement, procentualnirozsah)
-
-  return {
-    subunits: subunits
-  }
 }

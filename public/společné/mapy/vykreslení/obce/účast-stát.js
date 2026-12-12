@@ -10,7 +10,7 @@ export async function vykresleni_komunalni_volby_celostat(svg) {
   const data = await nactenimapy(`/volby/${parametry.volby}/volebni_okrsky-topo.json`)
   const csv = await nactenicsv(`/volby/${parametry.volby}/účast.csv`)
 
-  const subunits = await vykresleni_zaklad(data, csv)
+  const subunits = await vykresleni_zaklad(data)
 
   const procentualnirozsah = parametry.rozsah
 
@@ -31,7 +31,5 @@ export async function vykresleni_komunalni_volby_celostat(svg) {
 
   legenda_skala(legendaelement, procentualnirozsah)
 
-  return {
-    subunits: subunits
-  }
+  return true
 }
