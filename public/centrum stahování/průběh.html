@@ -1,2 +1,27 @@
+<style>
+    #prubeh[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #prubeh::backdrop {
+        background: rgba(0,0,0,0.5)
+    }
+
+    progress, progress::-webkit-progress-bar {
+        appearance: none;
+        webkit-appearance: none;
+        background: linear-gradient(90deg, #af0000, green, #ff4c6b, yellow, #3d2be2, #b74a00);
+        border-radius: 5px;
+        outline: solid 3px;
+    }
+
+    progress::-webkit-progress-value {
+        background: #01c0ff;
+        border-radius: 5px 0 0 5px;
+        padding: 0px;
+    }
+</style>
+<p>Probíhá stahování</p>
 <i id="soubor"></i>
 <progress id="stahovani" value="0" min="0" max="100"></progress>

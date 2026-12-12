@@ -46,7 +46,7 @@
 
         <% switch (sekce) {
             case "datove_sady": %>
-                <%- include("položky/sada.html") %>
+                <%- include("položky/sada.html", {sekce}) %>
                 <style>
                     #tlacitko_datove_sady {
                         border: solid red 3px;
@@ -54,7 +54,7 @@
                 </style>
                 <% break;
             case "okrskove_mapy": %>
-                <%- include("položky/mapy.html") %>
+                <%- include("položky/mapy.html", {sekce}) %>
                 <style>
                     #tlacitko_okrskove_mapy {
                         border: solid red 3px;
@@ -62,7 +62,7 @@
                 </style>
                 <% break;
             case "vrstvy": %>
-                <%- include("položky/vrstvy.html") %>
+                <%- include("položky/vrstvy.html", {sekce}) %>
                 <style>
                     #tlacitko_vrstvy {
                         border: solid red 3px;

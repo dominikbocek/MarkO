@@ -1,0 +1,14 @@
+<dialog id="nastaveni"> <!-- otevřít po načtení stránky, pokud nastavení nebylo doposud specifikováno nebo bylo resetováno -->
+            <h2>Nastavení stahování</h2>
+            <form action="/nastaveni?nastaveni=<%- locals.druhNastaveni %>" method="post">
+                <div>
+                    <input type="checkbox" name="podle-potreby" id="podle-potreby" onclick="if(this.checked == true) {document.getElementById('smazat').disabled = false} else {document.getElementById('smazat').disabled = true; document.getElementById('smazat').checked = false}">
+                    <label for="podle-potreby">Stahovat data podle potřeby (data se stáhnou pouze na vyžádání)</label>
+                </div>
+                <div>
+                    <input type="checkbox" name="smazat" id="smazat" disabled="true">
+                    <label for="smazat">smazat po zpracování</label>
+                </div>
+                <button type="submit">Potvrdit</button>
+            </form>
+        </dialog>

@@ -1,5 +1,7 @@
-export async function prubeh(instanceSSE) {
-    document.getElementById("datove_sady").innerHTML = await d3.text("/centrum stahování/průběh.html")
+import { SSE } from "/node_modules/sse.js/lib/sse.js"
+
+export async function prubeh(instanceSSE, element) {
+    element.innerHTML = await d3.text("/centrum stahování/průběh.html")
 
     instanceSSE.addEventListener("message", function (e) {
         var payload = JSON.parse(e.data);
@@ -10,8 +12,18 @@ export async function prubeh(instanceSSE) {
 
 export function chyba(instanceSSE) {
     instanceSSE.addEventListener("chyba", function(e) {
-        zdroj.close()
+        instanceSSE.close()
         var chyba = JSON.parse(e.data)
         alert(chyba["hlášení"])
+    })
+}
+
+export function stahnoutSadu(poleVoleb) {
+    return new SSE("/github?stahnout=volby", {
+        headers: {"Content-Type": "application/json"},
+        payload: JSON.stringify({
+            "volby": poleVoleb
+        }),
+        method: "POST"
     })
 }
