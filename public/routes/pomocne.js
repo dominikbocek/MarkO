@@ -6,6 +6,7 @@ const chyby = require('./chyby.js');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 function nacistJSON(volby) {
     let soubor = `${cwd()}/../sada/${volby}/info.json`
@@ -195,4 +196,17 @@ async function stahnout(url, umisteni, res, velikost = undefined) {
     }
 }
 
-module.exports = {nacistJSON, urllomitka, overeni, stahnout, prehled}
+function calculateGitBlobSHA1(filePath) {
+    const content = fs.readFileSync(filePath);
+
+    const header = Buffer.from(
+        `blob ${content.length}\0`
+    );
+
+    return crypto
+        .createHash('sha1')
+        .update(Buffer.concat([header, content]))
+        .digest('hex');
+}
+
+module.exports = {nacistJSON, urllomitka, overeni, stahnout, prehled, calculateGitBlobSHA1}

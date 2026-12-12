@@ -12,33 +12,51 @@ const volby = require("./mapy-a-volby.js")
 const { exportdoPNG } = require("../společné/mapy/js/svg2png.js")
 const pomocnefunkce = require("./pomocne.js")
 
-router.get('/vypsat-volby', (req, res, next) => {
-    exec(`python3 "${cwd()}/../společné/zobrazit_volby.py"`, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(error)
-        }
-        if (stderr) {
-            chyby.chyba(stderr)
-        }
+const adresarNastaveni = `${cwd()}/centrum stahování/nastavení`
+const adresar_sad = `${cwd()}/../sada`
 
-        res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb: stdout})
-    });
+router.get('/vypsat-volby', (req, res, next) => {
+    let nastaveni
+    if(!fs.existsSync(`${adresarNastaveni}/sady.json`)) {
+        nastaveni = JSON.parse(`{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
+    } else {
+        nastaveni = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
+    }
+
+    if(nastaveni["data-na-vyzadani"] == false) {
+        exec(`python3 "${cwd()}/../společné/zobrazit_volby.py"`, (error, stdout, stderr) => {
+            if (error) {
+                chyby.chyba(error)
+                throw new chyby.AppError("chyba seznamu voleb", 500)
+            }
+            if (stderr) {
+                chyby.chyba(stderr)
+                throw new chyby.AppError("chyba seznamu voleb", 500)
+            }
+
+            res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb: stdout, nastaveni})
+        });
+    } else {
+        let seznamvoleb = "{}"
+        res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb, nastaveni})
+    }
 });
 
 router.get('/centrum-stahovani/', (req, res, next) => {
-    let adresar_sad = `${cwd()}/../sada`
-    if(!fs.existsSync(adresar_sad)) {
-        fs.mkdirSync(adresar_sad)
-        fs.writeFileSync(`${adresar_sad}/config.json`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
-    }
+    let souboryNastaveni = ["sady.json", "vrstvy.json", "mapy.json"]
+    souboryNastaveni.forEach(element => {
+        if(!fs.existsSync(`${adresarNastaveni}/${element}`)) {
+            fs.writeFileSync(`${adresarNastaveni}/${element}`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
+        }
+    });
 
-    let nastaveni = fs.readFileSync(`${adresar_sad}/config.json`)
+    let nastaveni = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
     res.render(`${cwd()}/centrum stahování/index.html`, {nastaveni, sekce: req.query.sekce})
 })
 
 router.post('/nastaveni', (req, res, next) => {
     switch (req.query.nastaveni) {
-        case "sada":
+        case "datove_sady":
             let podle_potreby
             let smazat
 
@@ -56,12 +74,15 @@ router.post('/nastaveni', (req, res, next) => {
                 smazat = true
             }
 
-            fs.writeFileSync(`${cwd()}/../sada/config.json`, `{"data-na-vyzadani": ${podle_potreby}, "smazat-po-pouziti": ${smazat}}`)
+            fs.writeFileSync(`${adresarNastaveni}/sady.json`, `{"data-na-vyzadani": ${podle_potreby}, "smazat-po-pouziti": ${smazat}}`)
             res.redirect(req.headers.referer)
             break;
-    
-        default:
+        case "okrskove_mapy":
             break;
+        case "vrstvy":
+            break;
+        default:
+            throw new chyby.AppError("Neznámé nastavení.", 500)
     }
 })
 
@@ -72,6 +93,10 @@ router.post('/github', (req, res, next) => {
 
     if(req.query.stahnout == undefined) {
         return res.sendStatus(404)
+    }
+    
+    if(!fs.existsSync(adresar_sad)) {
+        fs.mkdirSync(adresar_sad)
     }
 
     switch (req.query.stahnout) {
@@ -98,8 +123,19 @@ router.post('/github', (req, res, next) => {
                     }
 
                     for (let klic of soubory) {
-                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                        let lokalnicesta = `${cwd()}/../sada/${slozka}/${klic["name"]}`
+                        if (fs.existsSync(lokalnicesta)) {
+                            // zjistit, zda soubor již existuje; pokud ano, spočítat SHA a porovnat s GitHubem; pokud se nebudou shodovat, stáhnout požadovaný soubor
+                            if(pomocnefunkce.calculateGitBlobSHA1(lokalnicesta) !== klic["sha"]) {
+                                await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                            }
+                        } else {
+                            await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                        }
                     }
+
+                    if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+                    res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
 
                 } catch (error) {
                     throw new Error(`Chyba při stahování souboru: ${error}`);
@@ -168,6 +204,7 @@ function vyberverzi(info) {
 // lockfile: https://stackoverflow.com/a/185473
 
 router.post('/okrskove-mapy', (req, res, next) => {
+    // ověření řádného dokončení nefunguje
     let volby = req.body.volby;
     let kolo = req.body.kolo //pouze pro prezidentské volby
     let obec = req.body.obec // pouze pro komunální volby
@@ -216,12 +253,16 @@ router.post('/okrskove-mapy', (req, res, next) => {
     return exec(command, (error, stdout, stderr) => {
         if (error) {
             chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send(error)
+            return res.status(500).send("chyba při vytváření mapy")
+            //(function() {throw new chyby.AppError("Nepodařilo se vytvořit mapu", 500)})() shodí to celý program
         }
         if (stderr) {
             chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send(stderr)
+            return res.status(500).send("chyba při vytváření mapy")
+            //(function() {throw new chyby.AppError("Nepodařilo se vytvořit mapu", 500)})()
         }
+
+        console.log(`test: ${stdout} test`)
 
         let zprava = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/${prezident}/vitez" target="_blank">sem</a>.`
         res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo});
@@ -308,7 +349,7 @@ router.post('/samostatne-mapy', (req, res, next) => {
             command = `cd "${cwd()}/../obce/" && bash ./samostatne.sh -n "${volby}" "${cisla}" "${obec}"`
             break;
         default:
-            break;
+            throw new chyby.AppError("Neznámý druh voleb.", 500)
     }
 
     return exec(command, (error, stdout, stderr) => {
