@@ -1,22 +1,117 @@
 <h2>Vyberte si ze seznamu voleb</h2>
 <div style="display: flex;align-items: center;justify-content: center;gap: 10px;box-sizing: border-box;">
     <%
-        seznamvoleb = JSON.parse(locals.seznamvoleb)
-        console.log(seznamvoleb.length)
-        if(seznamvoleb.length > 0) {%>
-            <form>
-                <select id="seznamvoleb" name="volby" class="form-select" style="display: inline; width: fit-content;">
+        seznamvoleb = JSON.parse(locals.seznamvoleb) // přidat ověření nastavení na stranu serveru (pro případ, že se v online režimu něco stáhne, tak se nesmí objevit seznam z tohoto mechanismu vyhledávání na disku)
+        if(seznamvoleb.length > 0 || nastaveni["data-na-vyzadani"] == false) {%>
+            <form id="zpracovatvolby" hx-post="/okrskove-mapy" hx-target="#faze0" hx-target-error="#selhani">
+                <select id="seznamvoleb" name="volby" class="form-select" style="display: inline; width: fit-content;" onchange="this.parentElement.querySelector('button').disabled = false">
+                    <option>vyberte volby</option>
                 <%
                 seznamvoleb.forEach(element => {
                     %><option><%- element %></option><%
                 });
                 %></select>
-                <button class="btn" hx-post="/okrskove-mapy" hx-target="#faze0" hx-target-error="#selhani">Potvrdit</button>
+                <button class="btn" disabled onclick="htmx.trigger(this.parentElement, 'submit'); document.getElementById('zpracovatvolby').innerHTML = '<p>Probíhá zpracování voleb a vytváření mapy...</p>'">Potvrdit</button>
             </form>
+            <!-- <script>
+                document.body.addEventListener('htmx:xhr:loadstart', function(request) {
+                    document.getElementById('zpracovatvolby').innerHTML = "<p>Probíhá zpracování voleb a vytváření mapy...</p>"
+                })
+            </script> -->
             <%
         } else {%>
-            <p>Momentálně nemáte stažená data k žádným volbám. Chcete je stáhnout?</p>
-            <div><button onclick="location.href='/centrum-stahovani'">ANO</button><button>NE</button></div>
-        <%} %>
-    </form>
+            <%- include("../centrum stahování/nastavení.ejs", {druhNastaveni: "datove_sady"}) %>
+            <p id="zadne_sady"></p>
+                <% if(typeof(nastaveni["data-na-vyzadani"]) !== "boolean" && typeof(nastaveni["smazat-po-pouziti"]) !== "boolean") {%>
+                    <script>document.querySelector('dialog').showModal()</script>
+                <%} else {
+                    if(!nastaveni["data-na-vyzadani"]) {%>
+                        <script>document.getElementById("zadne_sady").innerHTML = "Nemáte stažené žádné sady. Pro stažení přejděte do <a target='_blank' href='/centrum-stahovani?sekce=datove_sady'>Centra stahování</a>."</script>
+                    <%} else {%>
+                        <dialog id="prubeh"></div>
+                        <script type="module">
+                            import { stahnoutSadu, prubeh, chyba } from "/centrum stahování/script.js"
+
+                            let seznam_voleb
+
+                            try {
+                                seznam_voleb = await d3.csv("https://raw.githubusercontent.com/dominikbocek/MarkO_sada/main/info.csv")
+                            } catch (error) {
+                                let duvod
+                                if(error.message == 404) {
+                                    duvod = "zdroj není dostupný"
+                                } else if(error.message == "Failed to fetch") {
+                                    duvod = "nefunguje připojení k internetu"
+                                } else {
+                                    duvod = "seznam datových sad je neplatný"
+                                }
+
+                                document.getElementById("zadne_sady").innerHTML = `<span style='text-align: center; width: 100%; display: inline-block; padding: 50px 0px'>Datové sady nejsou dostupné, jelikož ${duvod}.</span>`
+                                throw new Error(duvod)
+                            }
+
+                            let form = document.createElement("form")
+                            let select = document.createElement("select")
+                            let submit = document.createElement("button")
+
+                            select.id = "seznamvoleb"
+                            select.name = "volby"
+                            select.classList.add("form-select")
+                            select.setAttribute("style", "display: inline; width: fit-content;")
+                            select.onchange = function() {
+                                this.parentElement.querySelector('button').disabled = false
+                            }
+
+                            let prazdna_moznost = document.createElement("option")
+                            prazdna_moznost.innerText = "vyberte volby"
+                            prazdna_moznost.selected = true
+                            prazdna_moznost.style.display = "none"
+                            select.appendChild(prazdna_moznost)
+
+                            seznam_voleb.forEach(element => {
+                                let polozka_seznamu = document.createElement("option")
+                                polozka_seznamu.innerHTML = element["NÁZEV"]
+                                select.appendChild(polozka_seznamu)
+                            })
+
+                            submit.classList.add("btn")
+                            submit.type = "submit"
+                            submit.disabled = true
+                            form.setAttribute("hx-post", "/okrskove-mapy")
+                            form.setAttribute("hx-target", "#faze0")
+                            form.setAttribute("hx-target-error", "#selhani")
+                            form.setAttribute("hx-trigger", "submit")
+                            form.id = "zpracovatvolby"
+                            submit.innerText = "Potvrdit"
+
+                            form.appendChild(select)
+                            form.appendChild(submit)
+
+                            function stahnout(e) {
+                                e.preventDefault()
+                                document.getElementById('prubeh').showModal()
+                                var volby = [document.getElementById('seznamvoleb').value]
+                                var zdroj = stahnoutSadu(volby)
+
+                                prubeh(zdroj, document.getElementById("prubeh"))
+
+                                chyba(zdroj)
+
+                                zdroj.addEventListener("konec", function(e) {
+                                    zdroj.close()
+                                    document.getElementById('prubeh').close()
+                                    document.querySelector("#zpracovatvolby").removeEventListener("submit", stahnout)
+                                    htmx.process(document.body)
+                                    htmx.trigger("#zpracovatvolby", "submit")
+                                    document.querySelector("faze0").innerHTML = "<p>Probíhá zpracování voleb a vytváření mapy...</p>"
+                                })
+                            }
+
+                            form.addEventListener("submit", stahnout)
+
+                            document.getElementById("faze0").querySelector("div").appendChild(form)
+                        </script>
+                    <% }
+                }
+        } %>
 </div>
