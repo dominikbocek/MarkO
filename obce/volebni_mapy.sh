@@ -17,11 +17,15 @@ fi
 
 Overeni_souboru() {
    local sada=$1
+   if [ "$sada" == "" ]; then
+      echo "Nezadali jste žádné volby."
+      exit 1
+   fi
    local seznam_souboru=("kvcoco.csv" "kvrzcoco.csv" "kvhl.csv" "kvt3.csv" "kvros.csv" "datum.csv") # vynechán soubor barvy.csv, je ve složce s verzí programu
    for i in "${seznam_souboru[@]}"; do
       if ! test -f "../sada/$sada/$i"; then
          echo "Soubor $i neexistuje. Program nemůže pokračovat."
-         exit
+         exit 1
       fi
    done
    adresar_voleb="$(realpath "../public/volby")/$sada"
