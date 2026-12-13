@@ -12,3 +12,14 @@
                 <button type="submit">Potvrdit</button>
             </form>
         </dialog>
+
+        <%
+            if(typeof(nastaveni["data-na-vyzadani"]) !== "boolean" && typeof(nastaveni["smazat-po-pouziti"]) !== "boolean") {%>
+                <script>document.querySelector('#nastaveni').showModal()</script>
+        <% } else {%>
+                <script>
+                    const parametry = new URLSearchParams(location.search)
+                    document.getElementById(parametry.get('sekce')).style.visibility = 'visible'
+                    document.querySelector('#nastaveni').innerHTML += `<button class='zavrit btn-close' onclick='this.parentElement.close()'></button>`
+                </script>
+        <% } %>
