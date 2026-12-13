@@ -14,6 +14,7 @@ const pomocnefunkce = require("./pomocne.js")
 
 const adresarNastaveni = `${cwd()}/centrum stahování/nastavení`
 const adresar_sad = `${cwd()}/../sada`
+const souboryNastaveni = [{sekce: "datove_sady", soubor: "sady.json"}, {sekce: "okrskove_mapy", soubor: "mapy.json"}, {sekce: "vrstvy", soubor: "vrstvy.json"}]
 
 router.get('/vypsat-volby', (req, res, next) => {
     let nastaveni
@@ -43,138 +44,126 @@ router.get('/vypsat-volby', (req, res, next) => {
 });
 
 router.get('/centrum-stahovani/', (req, res, next) => {
-    let souboryNastaveni = ["sady.json", "vrstvy.json", "mapy.json"]
+    let nastaveni = function() {if(req.query.sekce !== undefined) {return JSON.parse(fs.readFileSync(`${adresarNastaveni}/${souboryNastaveni.filter(function(element) {
+        return element["sekce"] == req.query.sekce
+    })[0]["soubor"]}`))} else {return undefined}}
+    
     souboryNastaveni.forEach(element => {
-        if(!fs.existsSync(`${adresarNastaveni}/${element}`)) {
-            fs.writeFileSync(`${adresarNastaveni}/${element}`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
+        if(!fs.existsSync(`${adresarNastaveni}/${element["soubor"]}`)) {
+            fs.writeFileSync(`${adresarNastaveni}/${element["soubor"]}`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
         }
     });
 
-    let nastaveni = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
-    res.render(`${cwd()}/centrum stahování/index.html`, {nastaveni, sekce: req.query.sekce})
+    res.render(`${cwd()}/centrum stahování/index.html`, {nastaveni: nastaveni(), sekce: req.query.sekce})
 })
 
 router.post('/nastaveni', (req, res, next) => {
-    switch (req.query.nastaveni) {
-        case "datove_sady":
-            let podle_potreby
-            let smazat
+    function nastaveniStahovani(soubor) {
+        let podle_potreby
+        let smazat
 
-            console.log(req.body)
+        if(req.body["podle-potreby"] == undefined) {
+            podle_potreby = false
+        } else {
+            podle_potreby = true
+        }
 
-            if(req.body["podle-potreby"] == undefined) {
-                podle_potreby = false
-            } else {
-                podle_potreby = true
-            }
+        if(req.body["smazat"] == undefined) {
+            smazat = false
+        } else {
+            smazat = true
+        }
 
-            if(req.body["smazat"] == undefined) {
-                smazat = false
-            } else {
-                smazat = true
-            }
+        // u nastavení vrstev je klíč smazat-po-pouziti nadbytečný
 
-            fs.writeFileSync(`${adresarNastaveni}/sady.json`, `{"data-na-vyzadani": ${podle_potreby}, "smazat-po-pouziti": ${smazat}}`)
-            res.redirect(req.headers.referer)
-            break;
-        case "okrskove_mapy":
-            break;
-        case "vrstvy":
-            break;
-        default:
-            throw new chyby.AppError("Neznámé nastavení.", 500)
+        fs.writeFileSync(soubor, `{"data-na-vyzadani": ${podle_potreby}, "smazat-po-pouziti": ${smazat}}`)
+        res.redirect(req.headers.referer)
+    }
+
+    polozka = souboryNastaveni.filter(function(element) {
+        return element["sekce"] == req.query.nastaveni
+    })
+
+    if(polozka.length == 1) {
+        nastaveniStahovani(`${adresarNastaveni}/${polozka[0]["soubor"]}`)
+    } else {
+        throw new chyby.AppError("Neznámé nastavení.", 500)
     }
 })
 
 router.post('/github', (req, res, next) => {
-    if(Object.keys(req.query).length == 0) {
-        return res.redirect("https://github.com/dominikbocek/MarkO")
-    }
-
-    if(req.query.stahnout == undefined) {
-        return res.sendStatus(404)
-    }
     
     if(!fs.existsSync(adresar_sad)) {
         fs.mkdirSync(adresar_sad)
     }
 
-    switch (req.query.stahnout) {
-        case "celasada":
-            // stažení z adresy https://github.com/dominikbocek/MarkO_sada/archive/refs/heads/main.zip
-            pomocnefunkce.stahnout('https://github.com/dominikbocek/MarkO_sada/archive/refs/heads/main.zip', `${cwd()}/../sada.zip`, res)
-            //res.sendStatus(204)
-            break;
-        case "":
-            return res.redirect("https://www.youtube.com/watch?v=vG6zG3nanXY")
-        default:
-
-            async function zjistit_soubory_ke_stazeni(slozka) {
-                try {
-                    const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
-                    if (!github_api_json.ok) {
-                        throw new Error(github_api_json.status);
-                    }
-
-                    const soubory = await github_api_json.json()
-
-                    if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
-                        fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
-                    }
-
-                    for (let klic of soubory) {
-                        let lokalnicesta = `${cwd()}/../sada/${slozka}/${klic["name"]}`
-                        if (fs.existsSync(lokalnicesta)) {
-                            // zjistit, zda soubor již existuje; pokud ano, spočítat SHA a porovnat s GitHubem; pokud se nebudou shodovat, stáhnout požadovaný soubor
-                            if(pomocnefunkce.calculateGitBlobSHA1(lokalnicesta) !== klic["sha"]) {
-                                await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
-                            }
-                        } else {
-                            await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
-                        }
-                    }
-
-                    if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
-                    res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
-
-                } catch (error) {
-                    throw new Error(`Chyba při stahování souboru: ${error}`);
-                } 
+    async function zjistit_soubory_ke_stazeni(slozka) {
+        try {
+            const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
+            if (!github_api_json.ok) {
+                throw new Error(github_api_json.status);
             }
 
-            (async () => {
-                let volby = req.body.volby
-                for (let polozka of volby) {
-                    await zjistit_soubory_ke_stazeni(polozka)
+            const soubory = await github_api_json.json()
+
+            if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
+                fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
+            }
+
+            for (let klic of soubory) {
+                let lokalnicesta = `${cwd()}/../sada/${slozka}/${klic["name"]}`
+                if (fs.existsSync(lokalnicesta)) {
+                    // zjistit, zda soubor již existuje; pokud ano, spočítat SHA a porovnat s GitHubem; pokud se nebudou shodovat, stáhnout požadovaný soubor
+                    if(pomocnefunkce.calculateGitBlobSHA1(lokalnicesta) !== klic["sha"]) {
+                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                        }
+                    } else {
+                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+                    }
                 }
-            })()
-            break;
+
+        } catch (error) {
+            throw new Error(`Chyba při stahování souboru: ${error}`);
+        } 
     }
+
+    (async () => {
+        let volby = req.body.volby
+        for (let polozka of volby) {
+            await zjistit_soubory_ke_stazeni(polozka)
+        }
+
+        if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+    })()
 })
 
 router.post('/shp', (req, res, next) => {
-    console.log(req.body)
-    switch (req.query.stahnout) {
-        case "vse":
-            (async () => {
-                let zdroj = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
-                for (let polozka of zdroj) {
-                    await pomocnefunkce.stahnout(polozka["url"], `${cwd()}/../okrsky/volební/${polozka["rok"]}/${polozka["rok"]}.zip`, res)
-                }
-            })()
-            break;
-        case "":
-            return res.redirect("https://www.youtube.com/watch?v=vG6zG3nanXY")
-        default:
-            (async () => {
-                let mapy = req.params.mapy
-                let seznam_map = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
-                for (let mapa of mapy) {
-                    await pomocnefunkce.stahnout()
-                }
-            })
-            break;
-    }
+    (async () => {
+        let mapy = req.body.mapy
+        let seznam_map = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
+        for (let mapa of mapy) {
+            await pomocnefunkce.stahnout(seznam_map.filter(function(element) {return element["rok"] == mapa})[0]["url"], `${cwd()}/../okrsky/volební/${mapa}/${mapa}.zip`, res)
+        }
+
+        if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+    })()
+})
+
+router.post('/vrstvy', (req, res, next) => {
+    (async () => {
+        let vrstvy = req.body.vrstvy
+        console.log(vrstvy)
+        let zdroj = JSON.parse(fs.readFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`))
+        for (let vrstva of vrstvy) {
+            let udaje = zdroj.filter(function(element) {return element["název"] == vrstva})[0]
+            await pomocnefunkce.stahnout(udaje["puvodniurl"], `${cwd()}/${udaje["url"]}`, res)
+        }
+
+        if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+    })()
 })
 
 /////////////////////////////////////
