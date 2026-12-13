@@ -4,7 +4,7 @@
         "volby": ["prezidentské", "krajské", "sněmovní", "komunální"],
         "oblast": "stát",
         "selector": "protektorat",
-        "url": "/společné/mapy/vrstvy/protektorát.json",
+        "url": "/společné/mapy/vrstvy/protektorát.geojson",
         "puvodniurl": "https://services1.arcgis.com/LPm07959azIAvFRD/arcgis/rest/services/Protektor%C3%A1t_%C4%8Cechy_a_Moravaa/FeatureServer/3/query?outFields=*&where=1%3D1&f=geojson"
     },
 
@@ -13,7 +13,7 @@
         "volby": ["prezidentské", "krajské", "sněmovní", "komunální"],
         "oblast": "stát",
         "selector": "okresy1921",
-        "url": "/společné/mapy/vrstvy/Okresy_1921.json",
+        "url": "/společné/mapy/vrstvy/Okresy_1921.geojson",
         "puvodniurl": "https://services1.arcgis.com/LPm07959azIAvFRD/arcgis/rest/services/Politicke_okresy_Ceska_1921/FeatureServer/0/query?outFields=*&where=1%3D1&f=geojson"
     },
 
@@ -22,7 +22,7 @@
         "volby": ["prezidentské", "krajské", "sněmovní", "komunální"],
         "oblast": "stát",
         "selector": "okresy1950",
-        "url": "/společné/mapy/vrstvy/Okresy_1950.json",
+        "url": "/společné/mapy/vrstvy/Okresy_1950.geojson",
         "puvodniurl": "https://services1.arcgis.com/LPm07959azIAvFRD/arcgis/rest/services/Okresy_Ceska_1950/FeatureServer/0/query?outFields=*&where=1%3D1&f=geojson"
     },
 
@@ -31,7 +31,7 @@
         "volby": ["prezidentské", "krajské", "sněmovní", "komunální"],
         "oblast": "stát",
         "selector": "okresy1960",
-        "url": "/společné/mapy/vrstvy/Okresy_1961.json",
+        "url": "/společné/mapy/vrstvy/Okresy_1961.geojson",
         "puvodniurl": "https://services1.arcgis.com/LPm07959azIAvFRD/arcgis/rest/services/Okresy_Ceska_1961/FeatureServer/0/query?outFields=*&where=1%3D1&f=geojson"
     },
 
