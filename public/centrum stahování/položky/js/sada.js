@@ -1,3 +1,5 @@
+import { stahnoutSadu, prubeh, chyba } from "/centrum stahování/položky/js/index.js"
+
 let seznam_voleb
 
 try {
@@ -29,35 +31,40 @@ seznam_voleb.forEach(element => {
     polozka_seznamu.appendChild(popis)
     document.getElementById("seznam_voleb").querySelector("ul").appendChild(polozka_seznamu)
     document.getElementById("seznam_voleb").querySelector("ul").appendChild(polozka_seznamu)
-
-    document.getElementById("seznam_voleb").style.display = "block"
 });
 
-import { stahnoutSadu, prubeh, chyba } from "/centrum stahování/script.js"
+document.getElementById("seznam_voleb").style.display = "block"
 
-document.getElementById('seznam_voleb').addEventListener("submit", function(e) {
-    e.preventDefault()
+function stahnout() {
     const data_formulare = Array.from(new FormData(document.getElementById('seznam_voleb')))
     let volby = []
     data_formulare.forEach(element => {
         volby.push(element[0])
     });
 
+    document.getElementById("datove_sady").innerHTML = "<dialog id='prubeh'></dialog>"
+
     var zdroj = stahnoutSadu(volby)
 
-    prubeh(zdroj, document.getElementById("datove_sady"))
+    prubeh(zdroj, document.getElementById("prubeh"))
 
     chyba(zdroj)
-})
 
-function stahnout_vse() {
-    var zdroj = new SSE("/github?stahnout=celasada", {
-        method: "POST"
+    zdroj.addEventListener("konec", function(e) {
+        zdroj.close()
+        document.getElementById('prubeh').close()
+        document.querySelector("#datove_sady").innerHTML = "<p>Stahování dokončeno.</p>"
     })
-
-    prubeh(zdroj, document.getElementById("datove_sady"))
-
-    chyba(zdroj)
 }
 
-document.getElementById("vse").onclick = stahnout_vse
+document.getElementById("vse").onclick = function() {
+    let seznam_elementu = document.getElementById("seznam_voleb").getElementsByTagName("input")
+
+    for(let i = 0; i < seznam_elementu.length; i++) {
+        seznam_elementu.item(i).checked = true
+    }
+
+    stahnout()
+}
+
+document.getElementById("vybrane").onclick = stahnout

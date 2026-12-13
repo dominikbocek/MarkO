@@ -1,30 +1,19 @@
 <!-- sekce pro datové sady -->
         <section id="datove_sady" style="visibility: hidden">
-            <button onclick="document.querySelector('dialog').showModal()">Nastavení</button>
+            <button onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
             <form id="seznam_voleb" style="display: none;">
                 <ul></ul>
                 <div style="float: right; margin-top: 20px;">
-                    <button type="submit">Stáhnout vybrané</button>
+                    <button type="button" id="vybrane">Stáhnout vybrané</button>
                     <button type="button" id="vse">Stáhnout vše</button>
                 </div>
             </form>
         </section>
 
-        <%- include ("../nastavení.ejs", {druhNastaveni: sekce}); %>
+        <%- include ("../nastavení.ejs", {druhNastaveni: sekce, nastaveni}); %>
         <%
-        console.log(nastaveni.toString())
-            if(typeof(nastaveni["data-na-vyzadani"]) !== "boolean" && typeof(nastaveni["smazat-po-pouziti"]) !== "boolean") {%>
-                <script>document.querySelector('dialog').showModal()</script>
-        <% } else {%>
-                <script>
-                    const parametry = new URLSearchParams(location.search)
-                    document.getElementById(parametry.get('sekce')).style.visibility = 'visible'
-                    document.querySelector('dialog').innerHTML += `<button class='zavrit btn-close' onclick='this.parentElement.close()'></button>`
-                </script>
-        <% }
-
             if(!nastaveni["data-na-vyzadani"]) {%>
-            <script src="/centrum stahování/položky/sada.js" type="module"></script>
+            <script src="/centrum stahování/položky/js/sada.js" type="module"></script>
             <style>
             #seznam_voleb ul {
                 column-count: 3;
