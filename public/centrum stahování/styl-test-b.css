@@ -1,0 +1,4 @@
+:root[data-theme="light"] body {
+    background-image: linear-gradient(360deg, rgb(254 255 157), #004349a1);
+    color: black;
+}
