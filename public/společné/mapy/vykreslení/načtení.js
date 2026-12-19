@@ -3,7 +3,7 @@ let hlaska = function(text) {return `<text x='50%' y='50%' text-anchor='middle' 
 
 function chyba(hlaseni, url) {
   svg.innerHTML = hlaska(`Chyba při načítání dat. Adresa ${url} není dostupná. Soubor pravděpodobně neexistuje.`);
-  throw new Error("Chyba při načítání dat", {hlaseni});
+  throw new Error(`Chyba při načítání dat: url: ${url}, chyba: ${hlaseni}.`);
 }
 
 export async function nactenimapy(url) {
