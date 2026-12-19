@@ -1,23 +1,58 @@
+<!-- Při vybrané možnosti načítání z místních kopií ukázat, co se stáhlo.
+Při online verzi zobrazit celkový přehled, ale zakázat možnost stahování. 
+Nezobrazovat vrstvy, které se nahrály, v seznamu stahování.
+
+-->
+
+
+
 <!-- sekce pro vrstvy -->
         <section id="vrstvy">
-                <button onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
+                <button id="otevritnastaveni" class="btn" onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
                 <form id="seznam_vrstev" style="display: none;">
                         <ul></ul>
-                        <button type="button" id="vybrane">Stáhnout vybrané</button>
-                        <button type="button" id="vse">Stáhnout vše</button>
+                        <button type="button" id="vybrane" class="btn">Stáhnout vybrané</button>
+                        <button type="button" id="vse" class="btn">Stáhnout vše</button>
                 </form>
                 <button onclick="this.parentElement.querySelector('dialog').showModal()">Přidat vlastní vrstvu</button>
                 <dialog>
-                        <form action="">
+                        <h3>Přidat vrstvu</h3>
+                        <form method="post" action="/nahrat" enctype="multipart/form-data">
                                 <div>
-                                        <label for="">název vrstvy</label><input type="text" name="" id="">
+                                        <label for="nazev">Název vrstvy: </label><input type="text" name="nazev" id="nazev" required maxlength="30">
                                 </div>
+                                <hr>
                                 <div>
-                                        <label for="">url vrstvy</label><input type="url" name="" id="">
+                                        <p>Přidat soubor<small style="display: block; font-size: 10px;">podporovaný formát souboru: geojson</small></p>
+                                        <div id="div_soubor">
+                                                <label for="soubor" style="margin: 0; display: block; text-align: center; border: dashed 2px;">vložit soubor</label>
+                                                <input type="file" name="soubor" id="soubor" accept=".geojson" style="display: none;" oninput="poVlozeniSouboru(this)">
+                                                <p id="vybrany_soubor" style="margin: 0;"></p>
+                                        </div>
+                                        <span id="nebo" style="display: block; text-align: center;">nebo</span>
+                                        <div id="div_url">
+                                                <label for="url">URL vrstvy: </label>
+                                                <input type="url" name="url" id="url" placeholder="zadejte url adresu" oninput="poVlozeniUrl(this)">
+                                        </div>
                                 </div>
-                                <div>
-                                        <label for="">stáhnout</label><input type="checkbox">
+                                <hr>
+                                <p style="margin: 0;">Parametry vrstvy</p>
+                                <div style="margin-top: 10px;" id="div_druhvoleb">
+                                        <span style="display: block;">druh voleb:</span>
+                                        <div>
+                                                <input type="checkbox" name="volby" id="prezident" value="prezidentské"><label for="prezident">prezidentské volby</label><br>
+                                                <input type="checkbox" name="volby" id="snemovna" value="sněmovní"><label for="snemovna">sněmovní volby</label><br>
+                                                <input type="checkbox" name="volby" id="kraje" value="krajské"><label for="kraje">krajské volby</label><br>
+                                                <input type="checkbox" name="volby" id="obce" value="komunální"><label for="obce">komunální volby</label>
+                                        </div>
                                 </div>
+                                <div style="margin-top: 10px;">
+                                        <span style="display: block;">územní oblast:</span>
+                                        <input type="radio" name="oblast" id="stat" onclick="povolitVyberDruhu()" value="stát"><label for="stat">stát</label><br>
+                                        <input type="radio" name="oblast" id="obec" onclick="zakazatVyberDruhu()" value="obec"><label for="obec">obec</label>
+                                </div>
+                                <button type="submit">Potvrdit</button>
+                                <button type="reset" onclick="document.getElementById('nebo').style.display = 'block'; document.getElementById('div_url').style.display = 'block'; document.getElementById('vybrany_soubor').innerText = ''">Reset</button>
                         </form>
                         <button class='zavrit btn-close' onclick='this.parentElement.close()'></button>
                 </dialog>
@@ -27,10 +62,10 @@
             <h2>Nastavení stahování</h2>
             <form action="/nastaveni?nastaveni=<%- sekce %>" method="post">
                 <div>
-                    <input type="checkbox" name="podle-potreby" id="podle-potreby">
-                    <label for="podle-potreby">Načíst data z externího zdroje</label>
+                    <input type="checkbox" name="podle-potreby" id="podle-potreby" class="form-check-input">
+                    <label for="podle-potreby" class="form-check-label">Načíst data z externího zdroje</label>
                 </div>
-                <button type="submit">Potvrdit</button>
+                <button type="submit" class="btn">Potvrdit</button>
             </form>
         </dialog>
 
@@ -39,8 +74,6 @@
                 <script>document.querySelector('#nastaveni').showModal()</script>
         <% } else {%>
                 <script>
-                    const parametry = new URLSearchParams(location.search)
-                    document.getElementById(parametry.get('sekce')).style.visibility = 'visible'
                     document.querySelector('#nastaveni').innerHTML += `<button class='zavrit btn-close' onclick='this.parentElement.close()'></button>`
                 </script>
         <% } %>
@@ -48,3 +81,23 @@
         <% if(!nastaveni["data-na-vyzadani"]) {%>
                 <script type="module" src="/centrum stahování/položky/js/vrstvy.js"></script>
         <%} %>
+
+        <script>
+                function poVlozeniSouboru(vstup) {
+                        document.getElementById('div_url').style.display = 'none'; document.getElementById('nebo').style.display = 'none'; document.getElementById('vybrany_soubor').innerText = 'vybraný soubor: ' + vstup.files[0].name
+                }
+
+                function poVlozeniUrl(vstup) {
+                        if(vstup.value !== '') {document.getElementById('div_soubor').style.display = 'none'; document.getElementById('nebo').style.display = 'none'} else {document.getElementById('div_soubor').style.display = 'block'; document.getElementById('nebo').style.display = 'block'}
+                }
+
+                const druhyvoleb = document.getElementById('div_druhvoleb').getElementsByTagName('input');
+
+                function povolitVyberDruhu() {
+                        for (let i = 0; i < druhyvoleb.length; i++) {druhyvoleb.item(i).disabled = false}
+                }
+
+                function zakazatVyberDruhu() {
+                        for (let i = 0; i < druhyvoleb.length; i++) {druhyvoleb.item(i).disabled = true; druhyvoleb.item(i).checked = false}
+                }
+        </script>
