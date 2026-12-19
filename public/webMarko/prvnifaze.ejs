@@ -5,7 +5,7 @@
         if(seznamvoleb.length > 0 || nastaveni["data-na-vyzadani"] == false) {%>
             <form id="zpracovatvolby" hx-post="/okrskove-mapy" hx-target="#faze0" hx-target-error="#selhani">
                 <select id="seznamvoleb" name="volby" class="form-select" style="display: inline; width: fit-content;" onchange="this.parentElement.querySelector('button').disabled = false">
-                    <option>vyberte volby</option>
+                    <option style="display: none">vyberte volby</option>
                 <%
                 seznamvoleb.forEach(element => {
                     %><option><%- element %></option><%
