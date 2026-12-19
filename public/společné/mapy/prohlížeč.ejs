@@ -95,16 +95,13 @@
       import { nactenimapy } from "/společné/mapy/vykreslení/načtení.js"
       import * as Zoom from "/společné/mapy/js/zoom.js"
 
-
-      if(parametry.typzobrazeni == "samostatné") {if(parametry.hledanastrana == null) {document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible"}}
-
       const data = await nactenimapy(parametry.data)
       const subunits = await vykresleni_zaklad(data) // načtení mapy území
 
       let nactenivrstevdokonceno = false
       let nactenimapydokonceno = false
 
-      if(typeof(vrstvyjson) !== "undefined") {
+      if(typeof(vrstvyjson) !== "undefined" && (parametry.typzobrazeni !== "samostatné" || (parametry.typzobrazeni == "samostatné" && parametry.hledanastrana !== null))) {
         nactenivrstevdokonceno = await (async() => {
           for (let index = 0; index < vrstvyjson.length; index++) {
             const vrstva = vrstvyjson[index];
@@ -113,7 +110,7 @@
 
           return true
         })()
-      }
+      } else {nactenivrstevdokonceno = true}
 
       const intervaldokonceno = setInterval(function() {
         if(nactenivrstevdokonceno && nactenimapydokonceno) {
