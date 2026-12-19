@@ -30,6 +30,7 @@ Overeni_souboru() {
    done
    adresar_voleb="$(realpath "../public/volby")/$sada"
    adresar_instalace="$(realpath .)"
+   cp "$(pwd)/../sada/$sada/info.json" "$adresar_voleb/info.json"
 }
 
 # Přidružené scripty

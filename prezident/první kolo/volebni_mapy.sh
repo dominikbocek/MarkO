@@ -24,6 +24,7 @@ Overeni() {
   adresar_voleb="$(realpath "../../public/volby")/$sada/první kolo"
   adresar_instalace="$(realpath .)"
   adresar_okrsku="$adresar_instalace/../../okrsky"
+  cp "$(pwd)/../../sada/$sada/info.json" "$adresar_voleb/info.json"
 }
 
 # Přidružené scripty
