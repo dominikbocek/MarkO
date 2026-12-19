@@ -19,7 +19,7 @@ function chyba(instanceSSE) {
     })
 }
 
-function stahnoutSadu(poleVoleb) {
+function pozadovatSadu(poleVoleb) {
     return new SSE("/github", {
         headers: {"Content-Type": "application/json"},
         payload: JSON.stringify({
@@ -29,7 +29,7 @@ function stahnoutSadu(poleVoleb) {
     })
 }
 
-function stahnoutMapu(mapy) {
+function pozadovatMapu(mapy) {
     return new SSE("/shp", {
         headers: {"Content-Type": "application/json"},
         payload: JSON.stringify({
@@ -39,7 +39,7 @@ function stahnoutMapu(mapy) {
     })
 }
 
-function stahnoutVrstvu(vrstvy) {
+function pozadovatVrstvu(vrstvy) {
     return new SSE("/vrstvy", {
         headers: {"Content-Type": "application/json"},
         payload: JSON.stringify({
@@ -49,6 +49,31 @@ function stahnoutVrstvu(vrstvy) {
     })
 }
 
+function stahnout(formular, sekce, funkceNaOdeslani) {
+    const data_formulare = Array.from(new FormData(formular))
+    if(data_formulare == 0) {
+        alert("Nevybrali jste žádné položky.")
+        return false
+    }
+
+    let polozky = []
+    data_formulare.forEach(element => {
+        polozky.push(element[0])
+    });
+
+    sekce.innerHTML = "<dialog id='prubeh'></dialog>"
+
+    var zdroj = funkceNaOdeslani(polozky)
+
+    prubeh(zdroj, document.getElementById("prubeh"))
+
+    zdroj.addEventListener("konec", function(e) {
+        zdroj.close()
+        document.getElementById('prubeh').close()
+        sekce.innerHTML = "<p>Stahování dokončeno.</p>"
+    })
+}
+
 export {
-    prubeh, chyba, stahnoutSadu, stahnoutMapu, stahnoutVrstvu
+    prubeh, chyba, stahnout, pozadovatSadu, pozadovatMapu, pozadovatVrstvu
 }
