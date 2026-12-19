@@ -1,11 +1,11 @@
 <!-- sekce pro okrskové mapy -->
 <section id="okrskove_mapy">
-    <button onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
+    <button id="otevritnastaveni" class="btn" onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
     <form id="seznam_map" style="display: none;">
-        <span>Rok platnosti</span>
+        <span>Rok vydání</span>
         <ul></ul>
-        <button type="button" id="vybrane">Stáhnout vybrané</button>
-        <button type="button" id="vse">Stáhnout vše</button>
+        <button type="button" id="vybrane" class="btn">Stáhnout vybrané</button>
+        <button type="button" id="vse" class="btn">Stáhnout vše</button>
     </form>
     Aktuální: <a href="https://services.cuzk.gov.cz/shp/stat/epsg-5514/1.zip">RÚIAN</a>
 </section>
