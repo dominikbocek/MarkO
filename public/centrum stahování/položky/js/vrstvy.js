@@ -1,4 +1,4 @@
-import { prubeh, chyba, stahnoutVrstvu } from "/centrum stahování/položky/js/index.js"
+import { stahnout, pozadovatVrstvu } from "/centrum stahování/položky/js/index.js"
 
 let zdroje = await d3.json("/společné/mapy/vrstvy/vrstvy.json")
 
@@ -9,6 +9,7 @@ zdroje.forEach(element => {
     vrstva.type = "checkbox"
     vrstva.name = element["název"]
     vrstva.id = element["název"]
+    vrstva.classList.add("form-check-input")
 
     polozka.appendChild(vrstva)
 
@@ -23,28 +24,6 @@ zdroje.forEach(element => {
 
 document.getElementById("seznam_vrstev").style.display = "block"
 
-function stahnout() {
-    const data_formulare = Array.from(new FormData(document.getElementById('seznam_vrstev')))
-    let vrstvy = []
-    data_formulare.forEach(element => {
-        vrstvy.push(element[0])
-    });
-
-    document.getElementById("vrstvy").innerHTML = "<dialog id='prubeh'></dialog>"
-
-    var zdroj = stahnoutVrstvu(vrstvy)
-
-    prubeh(zdroj, document.getElementById("prubeh"))
-
-    chyba(zdroj)
-
-    zdroj.addEventListener("konec", function(e) {
-        zdroj.close()
-        document.getElementById('prubeh').close()
-        document.querySelector("#vrstvy").innerHTML = "<p>Stahování dokončeno.</p>"
-    })
-}
-
 document.getElementById("vse").onclick = function() {
     let seznam_elementu = document.getElementById("seznam_vrstev").getElementsByTagName("input")
 
@@ -52,7 +31,7 @@ document.getElementById("vse").onclick = function() {
         seznam_elementu.item(i).checked = true
     }
 
-    stahnout()
+    stahnout(document.getElementById("seznam_vrstev"), document.getElementById("vrstvy"), pozadovatVrstvu)
 }
 
-document.getElementById("vybrane").onclick = stahnout
+document.getElementById("vybrane").onclick = function() {stahnout(document.getElementById("seznam_vrstev"), document.getElementById("vrstvy"), pozadovatVrstvu)}

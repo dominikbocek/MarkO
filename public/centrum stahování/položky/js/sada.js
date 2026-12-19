@@ -1,4 +1,4 @@
-import { stahnoutSadu, prubeh, chyba } from "/centrum stahování/položky/js/index.js"
+import { pozadovatSadu, stahnout } from "/centrum stahování/položky/js/index.js"
 
 let seznam_voleb
 
@@ -23,6 +23,7 @@ seznam_voleb.forEach(element => {
     volby.type = "checkbox"
     volby.id = `${element["NÁZEV"]}`
     volby.name = `${element["NÁZEV"]}`
+    volby.classList.add("form-check-input")
     let popis = document.createElement("label")
     popis.innerText = element["NÁZEV"]
     popis.setAttribute("for", `${element["NÁZEV"]}`)
@@ -35,28 +36,6 @@ seznam_voleb.forEach(element => {
 
 document.getElementById("seznam_voleb").style.display = "block"
 
-function stahnout() {
-    const data_formulare = Array.from(new FormData(document.getElementById('seznam_voleb')))
-    let volby = []
-    data_formulare.forEach(element => {
-        volby.push(element[0])
-    });
-
-    document.getElementById("datove_sady").innerHTML = "<dialog id='prubeh'></dialog>"
-
-    var zdroj = stahnoutSadu(volby)
-
-    prubeh(zdroj, document.getElementById("prubeh"))
-
-    chyba(zdroj)
-
-    zdroj.addEventListener("konec", function(e) {
-        zdroj.close()
-        document.getElementById('prubeh').close()
-        document.querySelector("#datove_sady").innerHTML = "<p>Stahování dokončeno.</p>"
-    })
-}
-
 document.getElementById("vse").onclick = function() {
     let seznam_elementu = document.getElementById("seznam_voleb").getElementsByTagName("input")
 
@@ -64,7 +43,7 @@ document.getElementById("vse").onclick = function() {
         seznam_elementu.item(i).checked = true
     }
 
-    stahnout()
+    stahnout(document.getElementById("seznam_voleb"), document.getElementById("datove_sady"), pozadovatSadu)
 }
 
-document.getElementById("vybrane").onclick = stahnout
+document.getElementById("vybrane").onclick = function() {stahnout(document.getElementById("seznam_voleb"), document.getElementById("datove_sady"), pozadovatSadu)}
