@@ -1,11 +1,11 @@
 <!-- sekce pro datové sady -->
         <section id="datove_sady" style="visibility: hidden">
-            <button onclick="document.querySelector('#nastaveni').showModal()">Nastavení</button>
+            <button id="otevritnastaveni" class="btn" onclick="document.querySelector('#nastaveni').showModal()" class="btn">Nastavení</button>
             <form id="seznam_voleb" style="display: none;">
                 <ul></ul>
                 <div style="float: right; margin-top: 20px;">
-                    <button type="button" id="vybrane">Stáhnout vybrané</button>
-                    <button type="button" id="vse">Stáhnout vše</button>
+                    <button type="button" id="vybrane" class="btn">Stáhnout vybrané</button>
+                    <button type="button" id="vse" class="btn">Stáhnout vše</button>
                 </div>
             </form>
         </section>
@@ -14,17 +14,4 @@
         <%
             if(!nastaveni["data-na-vyzadani"]) {%>
             <script src="/centrum stahování/položky/js/sada.js" type="module"></script>
-            <style>
-            #seznam_voleb ul {
-                column-count: 3;
-                margin: 0px auto;
-                width: fit-content;
-                list-style: none;
-                padding: 0;
-            }
-
-            #seznam_voleb ul li {
-                padding: 0 30px;
-            }
-        </style>
         <% } %>
