@@ -7,6 +7,7 @@ const router = express.Router();
 const { chdir, cwd } = require('node:process');
 const fs = require('fs');
 const { exec, execSync } = require('child_process');
+const multer = require("multer")
 const chyby = require("./chyby.js")
 const volby = require("./mapy-a-volby.js")
 const { exportdoPNG } = require("../společné/mapy/js/svg2png.js")
@@ -44,10 +45,16 @@ router.get('/vypsat-volby', (req, res, next) => {
 });
 
 router.get('/centrum-stahovani/', (req, res, next) => {
-    let nastaveni = function() {if(req.query.sekce !== undefined) {return JSON.parse(fs.readFileSync(`${adresarNastaveni}/${souboryNastaveni.filter(function(element) {
+    let nastaveni = function() {if(req.query.sekce !== undefined) {
+        let filter = souboryNastaveni.filter(function(element) {
         return element["sekce"] == req.query.sekce
-    })[0]["soubor"]}`))} else {return undefined}}
-    
+    })[0]
+
+        if(filter !== undefined) {
+            return JSON.parse(fs.readFileSync(`${adresarNastaveni}/${filter["soubor"]}`))
+        } else {return undefined}
+    }}
+
     souboryNastaveni.forEach(element => {
         if(!fs.existsSync(`${adresarNastaveni}/${element["soubor"]}`)) {
             fs.writeFileSync(`${adresarNastaveni}/${element["soubor"]}`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
@@ -224,6 +231,17 @@ router.post('/okrskove-mapy', (req, res, next) => {
                 return res.status(500).send(stderr)
             }
 
+            let nastaveniSady = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
+            let nastaveniMapy = JSON.parse(fs.readFileSync(`${adresarNastaveni}/mapy.json`))
+
+            if(nastaveniSady["smazat-po-pouziti"]) {
+                fs.rmdirSync(`${cwd()}/../sada/${req.body.volby}`)
+            }
+
+            /*if(nastaveniMapy["smazat-po-pouziti"]) {
+                fs.rmdirSync(`${cwd()}/../okrsky/`) // sem přijde proměnná obsahující mapu přiřazenou k zadaným volbám
+            }*/
+
             let zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
             res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, obec})
         })
@@ -257,6 +275,28 @@ router.post('/okrskove-mapy', (req, res, next) => {
         res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo});
     });
 });
+
+const storage = multer.diskStorage({destination: `${cwd()}/společné/mapy/vrstvy`, filename: (req, file, cb) => {
+      cb(null, `${Buffer.from(file.originalname, 'latin1').toString('utf8')}`);
+    }})
+
+router.post("/nahrat", multer({storage}).single('soubor'), (req, res, next) => {
+    let vrstvy = JSON.parse(fs.readFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`))
+
+    let nova_vrstva = {}
+    nova_vrstva["název"] = req.body.nazev
+    nova_vrstva["volby"] = req.body.volby
+    nova_vrstva["oblast"] = req.body.oblast
+    nova_vrstva["selector"] = req.body.nazev
+    nova_vrstva["url"] = `/společné/mapy/vrstvy/${Buffer.from(req.file.originalname, 'latin1').toString('utf8')}`
+    nova_vrstva["puvodniurl"] = req.body.url
+
+    vrstvy.push(nova_vrstva)
+
+    fs.writeFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`, JSON.stringify(vrstvy))
+
+    res.redirect(req.headers.referer)
+})
 
 router.post('/kandidujici-subjekty', (req, res, next) => {
     let volby = req.body.volby;
