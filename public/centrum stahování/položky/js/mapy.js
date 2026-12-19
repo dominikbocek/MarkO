@@ -1,4 +1,4 @@
-import { prubeh, chyba, stahnoutMapu } from "/centrum stahování/položky/js/index.js"
+import { pozadovatMapu, stahnout } from "/centrum stahování/položky/js/index.js"
 
 const zdroje = await d3.json("/shp.json")
 
@@ -9,6 +9,7 @@ zdroje.forEach(element => {
     mapa.type = "checkbox"
     mapa.name = element["rok"]
     mapa.id = element["rok"]
+    mapa.classList.add("form-check-input")
 
     polozka.appendChild(mapa)
 
@@ -23,28 +24,6 @@ zdroje.forEach(element => {
 
 document.getElementById("seznam_map").style.display = "block"
 
-function stahnout() {
-    const data_formulare = Array.from(new FormData(document.getElementById('seznam_map')))
-    let mapy = []
-    data_formulare.forEach(element => {
-        mapy.push(element[0])
-    });
-
-    document.getElementById("okrskove_mapy").innerHTML = "<dialog id='prubeh'></dialog>"
-
-    var zdroj = stahnoutMapu(mapy)
-
-    prubeh(zdroj, document.getElementById("prubeh"))
-
-    chyba(zdroj)
-
-    zdroj.addEventListener("konec", function(e) {
-        zdroj.close()
-        document.getElementById('prubeh').close()
-        document.querySelector("#okrskove_mapy").innerHTML = "<p>Stahování dokončeno.</p>"
-    })
-}
-
 document.getElementById("vse").onclick = function() {
     let seznam_elementu = document.getElementById("seznam_map").getElementsByTagName("input")
 
@@ -52,7 +31,7 @@ document.getElementById("vse").onclick = function() {
         seznam_elementu.item(i).checked = true
     }
 
-    stahnout()
+    stahnout(document.getElementById("seznam_map"), document.getElementById("okrskove_mapy"), pozadovatMapu)
 }
 
-document.getElementById("vybrane").onclick = stahnout
+document.getElementById("vybrane").onclick = function() {stahnout(document.getElementById("seznam_map"), document.getElementById("okrskove_mapy"), pozadovatMapu)}
