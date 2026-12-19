@@ -1,0 +1,135 @@
+:root {
+    --navigacni-tlacitko-aktivni: blue;
+    --barva-textu-tmavy-rezim: #d5d5d5;
+}
+
+:root[data-theme="dark"] {
+    --navigacni-tlacitko-aktivni: #ffe94b;
+}
+
+:root[data-theme="dark"] body {
+    background: radial-gradient(circle, #002b4d, #000000);
+    color: var(--barva-textu-tmavy-rezim);
+}
+
+main {
+    height: 100vh;
+    padding: 100px 3vw 0;
+}
+
+main #uvodni_strana {
+    text-align: center;
+}
+
+form label {
+    display: inline;
+}
+
+.zavrit {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+}
+
+:root[data-theme="dark"] .zavrit {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'><path d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414'/></svg>");
+}
+
+#vybrane, #vse, #otevritnastaveni, #vybrane:hover, #vse:hover, #otevritnastaveni:hover {
+    background: #dcdcdc;
+    color: black;
+}
+
+#rozcestnik button {
+    padding: 3px 13px;
+    background: transparent;
+    border: none;
+}
+
+:root[data-theme="light"] #rozcestnik button:hover {
+    color: white;
+}
+
+:root[data-theme="dark"] #rozcestnik button:hover {
+    color: white;
+}
+
+#rozcestnik button span {
+    display: block;
+}
+
+#rozcestnik button {
+    border-radius: 5px;
+}
+
+#nastaveni {
+    border-radius: 6px;
+    border: none;
+}
+
+:root[data-theme="dark"] #nastaveni {
+    color: var(--barva-textu-tmavy-rezim);
+    background: #0d0d0d;
+}
+
+:root[data-theme="light"] #nastaveni::backdrop {
+    background: rgb(0 0 0 / 58%);
+}
+
+:root[data-theme="dark"] dialog#nastaveni::backdrop {
+    background: #8d8d8d33;
+}
+
+#nastaveni button[type="submit"] {
+    background: #2f7f9c;
+    color: white;
+}
+
+div:has(input[type="checkbox"]:disabled) {
+    input[type="checkbox"]:disabled, label {
+        cursor: not-allowed !important;
+        pointer-events: auto !important;
+    }
+}
+
+:root[data-theme="dark"] #rozcestnik button {
+    color: var(--barva-textu-tmavy-rezim);
+}
+
+:root[data-theme="dark"] input[type="checkbox"] {
+    background-color: #00243a !important;
+}
+
+/* styly pro stránku datových sad */
+
+:root[data-theme="dark"] {
+    --form-pozadi: rgb(255 255 255 / 10%);
+}
+
+:root[data-theme="light"] {
+    --form-pozadi: #ffffff3b;
+}
+
+#seznam_voleb {
+    border: solid 2px;
+    padding: 10px 0;
+    margin-top: 10px;
+    border-radius: 10px;
+    background: var(--form-pozadi);
+}
+
+#seznam_voleb ul {
+    column-count: 3;
+    margin: 0px auto;
+    width: fit-content;
+    list-style: none;
+    padding: 0;
+}
+
+#seznam_voleb ul li {
+    padding: 0 30px;
+}
+
+section > form label {
+    margin-left: 5px;
+}
