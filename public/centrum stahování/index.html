@@ -11,36 +11,20 @@
     <link rel="stylesheet" href="/node_modules/bootstrap-icons/font/bootstrap-icons.min.css">
     <!-- barevný režim -->
     <script src="/společné/light-dark.js" defer></script>
-    <style>
-        main {
-            height: 100vh;
-            padding: 100px 3vw 0;
-        }
-
-        main #uvodni_strana {
-            text-align: center;
-        }
-
-        form label {
-            display: inline;
-        }
-
-        .zavrit {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-        }
-    </style>
+    <link rel="stylesheet" href="/centrum stahování/styl.css">
+    <script>
+        let parametry = new URLSearchParams(window.location.search)
+    </script>
 </head>
 <body>
     <%- include('../společné/menu.ejs') %>
     <main>
         <section id="uvodni_strana">
             <h1>Centrum stahování</h1>
-            <div>
-                <button id="tlacitko_datove_sady" onclick="location.href = '?sekce=datove_sady'">datové sady</button>
-                <button id="tlacitko_okrskove_mapy" onclick="location.href = '?sekce=okrskove_mapy'">okrskové mapy</button>
-                <button id="tlacitko_vrstvy" onclick="location.href = '?sekce=vrstvy'">vlastní vrstvy (historické hranice)</button>
+            <div id="rozcestnik">
+                <button id="tlacitko_datove_sady" onclick="location.href = '?sekce=datove_sady&test=' + parametry.get('test')" class="bi bi-bar-chart"><span>datové sady</span></button>
+                <button id="tlacitko_okrskove_mapy" onclick="location.href = '?sekce=okrskove_mapy&test=' + parametry.get('test')" class="bi bi-pin-map"><span>okrskové mapy</span></button>
+                <button id="tlacitko_vrstvy" onclick="location.href = '?sekce=vrstvy&test=' + parametry.get('test')" class="bi bi-front"><span>vlastní vrstvy</span></button>
             </div>
         </section>
 
@@ -49,7 +33,7 @@
                 <%- include("položky/sada.html", {sekce}) %>
                 <style>
                     #tlacitko_datove_sady {
-                        border: solid red 3px;
+                        color: var(--navigacni-tlacitko-aktivni) !important;
                     }
                 </style>
                 <% break;
@@ -57,7 +41,7 @@
                 <%- include("položky/mapy.html", {sekce}) %>
                 <style>
                     #tlacitko_okrskove_mapy {
-                        border: solid red 3px;
+                        color: var(--navigacni-tlacitko-aktivni) !important;
                     }
                 </style>
                 <% break;
@@ -65,7 +49,7 @@
                 <%- include("položky/vrstvy.html", {sekce}) %>
                 <style>
                     #tlacitko_vrstvy {
-                        border: solid red 3px;
+                        color: var(--navigacni-tlacitko-aktivni) !important;
                     }
                 </style>
                 <% break;
@@ -78,7 +62,42 @@
                 <a href="https://www.youtube.com/watch?v=L4p2gN2CzsA" target="_blank">zdroj</a>
                 <%
                 break;
-        } %>
+        }
+        
+        if(sekce == undefined) {%>
+            <style>
+            #rozcestnik {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+            }
+
+            #rozcestnik button:before{
+                font-size: 80px;
+            }
+            </style>
+        <%} else {%>
+            <style>
+                #rozcestnik button:before{
+                    font-size: 30px;
+                }
+            </style>
+        <%}
+        %>
     </main>
+    <script type="module">
+        if(parametry.get("test") == "a") {
+            let css = document.createElement("style")
+            css.innerHTML = await d3.text("/centrum stahování/styl-test-a.css")
+            document.body.appendChild(css)
+        }
+
+        if(parametry.get("test") == "b") {
+            let css = document.createElement("style")
+            css.innerHTML = await d3.text("/centrum stahování/styl-test-b.css")
+            document.body.appendChild(css)
+        }
+    </script>
 </body>
 </html>
