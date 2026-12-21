@@ -12,19 +12,11 @@ function server() {
 
     app.use(express.urlencoded({
         extended: false,
-        limit: "2000mb"
-    }));
-
-    app.use(express.json({
-        limit: "2000mb"
-    }));
-
-    app.use(express.text({
-        limit: "2000mb"
+        limit: "100mb"
     }));
 
     app.use(express.raw({
-        limit: "2000mb"
+        limit: "100mb"
     }));
 
     // zachytávání základních url adres
