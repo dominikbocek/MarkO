@@ -1,20 +1,18 @@
-const svg = document.getElementById("mapa")
-let hlaska = function(text) {return `<text x='50%' y='50%' text-anchor='middle' fill='red' font-size='16'>${text}</text>`}
+const nacitaciObrazovka = document.getElementById("nacitani")
 
 function chyba(hlaseni, url) {
-  svg.innerHTML = hlaska(`Chyba při načítání dat. Adresa ${url} není dostupná. Soubor pravděpodobně neexistuje.`);
+  nacitaciObrazovka.innerHTML = `<p>Chyba při načítání dat z adresy <b>${url}</b>. Soubor pravděpodobně neexistuje nebo není podporován.</p>`;
   throw new Error(`Chyba při načítání dat: url: ${url}, chyba: ${hlaseni}.`);
 }
 
 export async function nactenimapy(url) {
+  if(parametry.typzobrazeni == "samostatné" && isNaN(parametry.hledanastrana)) {
+    throw new Error("Neplatné ID.")
+  }
   try {
     return await d3.json(url)
   } catch(err) {
-    if(parametry.typzobrazeni == "samostatné" && parametry.urlParams.get('strana') == null) {
-      svg.innerHTML = hlaska(`Vyberte ze seznamu níže požadovaný subjekt.`);
-    } else {
-      chyba(err, url)
-    }
+    chyba(err, url)
   }
 }
 
@@ -27,19 +25,9 @@ export async function nactenistran(url) {
 }
 
 export async function nactenicsv(url) {
-  if(parametry.typzobrazeni == "samostatné" && (parametry.hledanastrana == "" || isNaN(parametry.hledanastrana))) {
-    svg.innerHTML = hlaska(`Neplatné id`)
-    throw new Error("Neplatné id");
-  }
-
   try {
     return await d3.csv(url)
   } catch(err) {
-    if(parametry.typzobrazeni == "samostatné" && parametry.urlParams.get('strana') == null) {
-      svg.innerHTML = hlaska(`Vyberte ze seznamu níže požadovaný subjekt.`);
-      throw new Error("Nebyl vybrán žádný subjekt.");
-    } else {
-      chyba(err, url)
-    }
+    chyba(err, url)
   }
 }
