@@ -1,6 +1,3 @@
-    <!-- barevné režimy -->
-    <script src="/společné/light-dark.js"></script>
-    <%- include('menu.ejs') %>
     <section>
       <div id="nacitani">
         <div class="nacitacianimace"></div>
@@ -87,6 +84,7 @@
       </figure>
     </section>
     <!-- vykreslení mapy -->
+    <script src="/node_modules/@resvg/resvg-wasm/index.min.js"></script>
     <script type="module">
       import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
       import { vykresleni } from '<%- urlvykresleni%>'
@@ -122,15 +120,20 @@
       vrstvyjson.push({"název": "území", "data": subunits})
 
       vykresleni(d3.select("#mapa g"), subunits, parametry.druh)
-      .then(function({strany}) {
+      .then(async function({strany}) {
         infobox(subunits, strany, info)
         nactenimapydokonceno = true
-        document.getElementById("stahnout").onclick = function() {stahnout(subunits)}
+        let parser = new DOMParser()
+        let mapaparser = parser.parseFromString(document.getElementById("mapa").outerHTML, "image/svg+xml")
+        let legendaparser = parser.parseFromString(document.getElementById("legenda").innerHTML, "image/svg+xml")
+        legendaparser.querySelector("g").id = "legenda"
+        mapaparser.querySelector("svg").setAttribute("viewBox", "0 0 1800 750")
+        mapaparser.querySelector("svg").innerHTML += legendaparser.querySelector("g").outerHTML
+        mapaparser.getElementById("legenda").setAttribute("transform", "translate(1400,50)")
+        document.getElementById("stahnout").onclick = function() {stahnout(mapaparser)}
       })
       .catch(function(error) {
         console.error(error)
-        document.getElementById("nastroje").remove()
-        document.getElementById("otevrit-legendu").remove()
       })
 
     //popisek
@@ -148,3 +151,4 @@
       seznam().then(function(popisek) {parametry.popisek = `<% if(info["lokalita"]["druh"] == "stát") {%>ČR<%} else {%><%- info["lokalita"]["NAZEVZAST"]%><% }; %>, ${popisek}, <%- info["název"] %>`; Popisek(parametry.popisek)})
     <% } %>
     </script>
+    <img id="output" />
