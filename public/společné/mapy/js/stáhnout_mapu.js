@@ -1,26 +1,28 @@
-function stahnout() {
-      console.log("stahování začalo")
+async function stahnout(mapaparser) {
+      // The Wasm must be initialized first
+      await resvg.initWasm(fetch('/node_modules/@resvg/resvg-wasm/index_bg.wasm'))
 
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/stahnout");
-      xhr.setRequestHeader("Content-Type", "application/json; charset=UTF-8");
-      const body = JSON.stringify({
-            svg: document.getElementById("mapa").outerHTML,
-            legenda: document.getElementById("legenda").innerHTML // není potřeba tag svg, jenom jeho vnitřek
-      });
-      xhr.responseType = "blob"
-      xhr.onload = () => {
-            if (xhr.readyState == 4 && xhr.status == 200) {
-                  var soubor = new Blob([xhr.response], {type: "image/png"})
-                  var downloadUrl = URL.createObjectURL(soubor);
-                  var odkaz = document.createElement("a")
-                  odkaz.href = downloadUrl
-                  odkaz.download = `${parametry.popisek}.png`
-                  odkaz.click()
-            } else {
-                  console.log(`Error: ${xhr.status}`);
+      const font = await fetch('/Roboto/static/Roboto-Regular.ttf')
+      if (!font.ok) return
+
+      const fontData = await font.arrayBuffer()
+      const buffer = new Uint8Array(fontData)
+
+      const opts = {
+            font: {
+              fontBuffers: [buffer], // New in 2.5.0, loading custom fonts
             }
-      };
-      
-      xhr.send(body);
+      }
+          
+
+      const svg = mapaparser.querySelector("svg").outerHTML // Input SVG, String or Uint8Array
+      const resvgJS = new resvg.Resvg(svg, opts)
+      const pngData = resvgJS.render(svg, opts)
+      const pngBuffer = pngData.asPng()
+      const svgURL = URL.createObjectURL(new Blob([pngBuffer], { type: 'image/png' }))
+      var odkaz = document.createElement("a")
+      odkaz.href = svgURL
+      odkaz.download = `${parametry.popisek}.png`
+      document.getElementById('output').src = svgURL
+      odkaz.click()
 }
