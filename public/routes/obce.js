@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router({mergeParams: true});
 const { chdir, cwd } = require('node:process');
-const fs = require('fs');
 const { exec, execSync } = require('child_process');
 const pomocnefunkce = require("./pomocne.js")
+const { obce_obvody_vsechny_volby } = require("./zobrazeni_map.js")
 
 // Rozcestník obcí pro zobrazení výsledků za jednotlivé obce
 
@@ -22,68 +22,13 @@ obce.get('/obce/', (req, res, next) => {
     return res.render(`${cwd()}/společné/volby/tailadmin/obce.html`, {info, zobrazeni:"prehledobci"})
 })
 
-// univerzální funkce pro obce a obvody komumálních a ostatních voleb
+obce_obvody_vsechny_volby(router, "/:obec/vitez", "normální")
+obce_obvody_vsechny_volby(router, "/:obec/samostatn%C3%A9/", "samostatné")
+obce_obvody_vsechny_volby(router, "/:obec/ucast", "účast")
 
-function obce_obvody_vsechny_volby(url, typzobrazeni) {
-
-    return router.get(url, (req, res, next) => {
-
-        req.acceptsCharsets('utf-8')
-
-        if(pomocnefunkce.urllomitka(url, req, res) !== 0) {
-            return
-        }
-
-        let info = pomocnefunkce.nacistJSON(req.params.volby) // existují volby v seznamu?
-
-        pomocnefunkce.overeni(req, res, next, info, typzobrazeni)
-
-        let info_obec
-
-        if(req.params.obvod == undefined) {
-            if(isNaN(req.params.obec)) {
-                throw new chyby.AppError("Neplatný identifikátor obce.", 404)
-            }
-            info_obec = execSync(`python3 "${cwd()}/../obce/vypsat_obce.py" --vyhledat obec --hledanahodnota ${req.params.obec} --json ano`)
-        } else {
-            if(isNaN(req.params.obvod)) {
-                throw new chyby.AppError("Neplatný identifikátor obvodu.", 404)
-            }
-            info_obec = execSync(`python3 "${cwd()}/../obce/vypsat_obce.py" --vyhledat obec --hledanahodnota ${req.params.obvod} --json ano`)
-        }
-        
-        try {
-            info_obec = JSON.parse(info_obec.toString()) // pokud obec neexistuje v seznamu, prehled se nezobrazí
-        } catch (error) {
-            chyby.chyba(error)
-            throw new chyby.AppError("Obec neexistuje.", 404)
-        }
-
-        info.lokalita = info_obec
-
-        if(req.params.obvod == undefined) {
-            info.lokalita.druh = "obec"
-        } else {
-            info.lokalita.druh = "obvod"
-        }
-
-        const souborynastaveni = fs.readdirSync(`${cwd()}/společné/mapy/nastavení`)
-
-        if(info["druh"] == "krajské" && req.params.obec == 554782) { // vyloučení Prahy u krajských voleb
-            throw new chyby.AppError("Praha má v krajských volbách útrum.", 404)
-        }
-
-        return res.render(`${cwd()}/společné/mapa.html`, {volby:req.params.volby, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni})
-    })
-}
-
-obce_obvody_vsechny_volby("/:obec/vitez", "normální")
-obce_obvody_vsechny_volby("/:obec/samostatn%C3%A9/", "samostatné")
-obce_obvody_vsechny_volby("/:obec/ucast", "účast")
-
-obce_obvody_vsechny_volby('/:obec/:obvod/vitez', "normální")
-obce_obvody_vsechny_volby('/:obec/:obvod/ucast', "účast")
-obce_obvody_vsechny_volby('/:obec/:obvod/samostatn%C3%A9/', "samostatné")
+obce_obvody_vsechny_volby(router, '/:obec/:obvod/vitez', "normální")
+obce_obvody_vsechny_volby(router, '/:obec/:obvod/ucast', "účast")
+obce_obvody_vsechny_volby(router, '/:obec/:obvod/samostatn%C3%A9/', "samostatné")
 
 const legenda = express.Router({mergeParams: true})
 legenda.get(["/vysledky_cr.json", "/vysledky_cr2.json"], (req, res, next) => {

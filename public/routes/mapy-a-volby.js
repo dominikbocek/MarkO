@@ -6,29 +6,11 @@ const { exec, execSync } = require('child_process');
 const vysledky_obce_ostatni_volby = require("./obce.js")
 const pomocnefunkce = require("./pomocne.js")
 const chyby = require("./chyby.js")
+const { snemovna_kraje_prezident } = require("./zobrazeni_map.js")
 
 /////////////////////////////////////
 // SEKCE ZOBRAZENÍ VÝSLEDKŮ VOLEB //
 ///////////////////////////////////
-
-function snemovna_kraje_prezident(url, typzobrazeni) {
-    return router.get(url, (req, res, next) => {
-        req.acceptsCharsets('utf-8')
-
-        if(pomocnefunkce.urllomitka(url, req, res) !== 0) {
-            return
-        }
-
-        let info = pomocnefunkce.nacistJSON(req.params.volby) // existují volby v seznamu?
-
-        pomocnefunkce.overeni(req, res, next, info, typzobrazeni)
-
-        info.lokalita = {druh: "stát"} // pokud není stanoveno jinak, pro sněmovní, krajské a prezidentské volby platí lokalita stát; NUTNO přepsat v případě kteréhokoliv jiného území VÝHRADNĚ v sekci daného území; tento řádek NEPŘEPISOVAT
-
-        const souborynastaveni = fs.readdirSync(`${cwd()}/společné/mapy/nastavení`)
-        return res.render(`${cwd()}/společné/mapa.html`, {volby:req.params.volby, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni});       
-    });
-}
 
 // !!! NEMĚNIT POŘADÍ !!!
 
@@ -36,9 +18,9 @@ function snemovna_kraje_prezident(url, typzobrazeni) {
 // krajské a sněmovní volby //
 /////////////////////////////
 
-snemovna_kraje_prezident('/:volby/vitez', "normální")
-snemovna_kraje_prezident('/:volby/samostatn%C3%A9/', "samostatné")
-snemovna_kraje_prezident('/:volby/ucast', "účast")
+snemovna_kraje_prezident(router, '/:volby/vitez', "normální")
+snemovna_kraje_prezident(router, '/:volby/samostatn%C3%A9/', "samostatné")
+snemovna_kraje_prezident(router, '/:volby/ucast', "účast")
 
 router.use("/:volby/", vysledky_obce_ostatni_volby) // i pro komunální volby
 router.use("/:volby/", pomocnefunkce.prehled)
@@ -47,9 +29,9 @@ router.use("/:volby/", pomocnefunkce.prehled)
 // prezidentské volby //
 ///////////////////////
 
-snemovna_kraje_prezident('/:volby/:kolo/vitez', "normální")
-snemovna_kraje_prezident('/:volby/:kolo/samostatn%C3%A9/', "samostatné")
-snemovna_kraje_prezident('/:volby/:kolo/ucast', "účast")
+snemovna_kraje_prezident(router, '/:volby/:kolo/vitez', "normální")
+snemovna_kraje_prezident(router, '/:volby/:kolo/samostatn%C3%A9/', "samostatné")
+snemovna_kraje_prezident(router, '/:volby/:kolo/ucast', "účast")
 
 router.use("/:volby/:kolo/", vysledky_obce_ostatni_volby)
 router.use("/:volby/:kolo/", pomocnefunkce.prehled)
