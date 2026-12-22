@@ -36,7 +36,7 @@ Overeni_souboru() {
 # Přidružené scripty
 # URL
 
-source ../společné/urlencode.sh
+#source ../společné/urlencode.sh
 
 # Informace
 
@@ -137,7 +137,8 @@ zpracovani_dat() {
    local volby="$1"
    local kodstatut="$2"
    if ! test -f "$4-univerzal.csv"; then
-      cp "$4.csv" "$4-univerzal.csv"
+      cp "$kodstatut.csv" "$kodstatut-univerzal.csv"
+      echo "test4"
    fi
    python3 "$adresar_instalace/vytvorit_seznam_subjektu.py" --volby "$volby" --obec "$kodstatut"
    python3 "$adresar_instalace/legenda.py" --volby "$volby" --obec "$kodstatut"
