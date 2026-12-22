@@ -38,12 +38,12 @@ async function vykresleni_univerzalni(svg, subunits) {
 
   legenda_skala(legendaelement, procentualnirozsah)
 
-  return ""
+  return subunits
 }
 
 let vykresleni
 
-if(parametry.lokalita == "stát" && parametry.druh == "komunální") {
+if(parametry.lokalita.druh == "stát" && parametry.druh == "komunální") {
   vykresleni = vykresleni_komunalni_volby_celostat
 } else {
   vykresleni = vykresleni_univerzalni

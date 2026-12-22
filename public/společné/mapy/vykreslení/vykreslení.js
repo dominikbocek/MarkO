@@ -2,7 +2,7 @@ export async function vykresleni_zaklad(geodata) {
 
     let subunits
 
-    if(parametry.lokalita == "stát") { 
+    if(parametry.lokalita.druh == "stát") { 
         const puvodnigeometrie = geodata.objects.tracts.geometries
 
         // seskupení podle id (pouze pro zobrazení celostátních výsledků)
@@ -31,15 +31,15 @@ export async function vykresleni_zaklad(geodata) {
         }
 
         subunits = topojson.feature(geodata, mergedObject) // pro zobrazení po obcích použít topojson.feature(geodata, mergedObject), pro okrsky topojson.feature(geodata, geodata.objects.tracts)
-    } else if(parametry.lokalita == "obec" || parametry.lokalita == "obvod") {
+    } else if(parametry.lokalita.druh == "obec" || parametry.lokalita.druh == "obvod") {
         subunits = topojson.feature(geodata, geodata.objects.tracts) // obce
     }
 
     if(parametry.druh !== "komunální") {
-        if(parametry.lokalita == "obec") {
-            subunits.features = subunits.features.filter(function(element) {return element["properties"]["kod_obec"].startsWith(parametry.id_obce)})
-        } else if(parametry.lokalita == "obvod") {
-            subunits.features = subunits.features.filter(function(element) {if(element["properties"]["kod_mco"] !== null) {return element["properties"]["kod_mco"].startsWith(parametry.id_obce)}})
+        if(parametry.lokalita.druh == "obec") {
+            subunits.features = subunits.features.filter(function(element) {return element["properties"]["kod_obec"].startsWith(parametry.lokalita.KODZASTUP)})
+        } else if(parametry.lokalita.druh == "obvod") {
+            subunits.features = subunits.features.filter(function(element) {if(element["properties"]["kod_mco"] !== null) {return element["properties"]["kod_mco"].startsWith(parametry.lokalita.KODZASTUP)}})
         }
     }
 

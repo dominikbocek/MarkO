@@ -4,15 +4,19 @@ parametry.urlParams = new URLSearchParams(window.location.search);
 parametry.rozsah = (parametry.urlParams.get('rozsah') === null) ? "standard" : parametry.urlParams.get('rozsah');
 parametry.hledanastrana = parametry.urlParams.get('strana');
 if(parametry.druh !== "komunální") {
-    if (parametry.id_obce !== "") {
-        if(parametry.lokalita == "obec") {
+    if (parametry.lokalita.KODZASTUP !== undefined) {
+        if(parametry.lokalita.druh == "obec") {
             predpona = "../../../"
         } else {
-            predpona = "../../../../"
+            predpona = "../../../../" // obvod nebo městská část
         }
     } else {predpona = "../"}
     parametry.data = predpona + "volebni_okrsky-simple-topo.json"
-    parametry.csv = `${predpona}samostatné/${parametry.hledanastrana}.csv`
+    if(parametry.lokalita.druh == "stát") {
+        parametry.csv = `${predpona}samostatné/${parametry.hledanastrana}-obce.csv`
+    } else {
+        parametry.csv = `${predpona}samostatné/${parametry.hledanastrana}.csv`
+    }
     switch (parametry.druh) {
         case "prezidentské":
             parametry.seznamstran = `${predpona}samostatné/../candidates-univerzal.csv`
@@ -24,13 +28,8 @@ if(parametry.druh !== "komunální") {
             parametry.seznamstran2 = `${predpona}samostatné/../parties.csv`
             break;
     }
-    if(parametry.lokalita == "stát") {
-        parametry.csv = `${predpona}samostatné/${parametry.hledanastrana}-obce.csv`
-    } else if(parametry.lokalita == "obec") {
-        parametry.csv = `${predpona}samostatné/${parametry.hledanastrana}.csv`
-    }
 } else {
     parametry.data = "../volebni_okrsky-topo.json"
-    parametry.seznamstran = `../parties-${parametry.id_obce}.csv`
+    parametry.seznamstran = `../parties-${parametry.lokalita.KODZASTUP}.csv`
     parametry.csv = `${parametry.hledanastrana}.csv`
 }
