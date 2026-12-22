@@ -1,6 +1,6 @@
 //základní parametry
 // proměnná parametry definována v souboru hlava.ejs
-switch (parametry.lokalita) {
+switch (parametry.lokalita.druh) {
     case "stát":
         predpona = ""
         break;
@@ -23,7 +23,7 @@ if(parametry.typzobrazeni == "normální") {
         parametry.koalice = false
     }
     
-    switch (parametry.lokalita) {
+    switch (parametry.lokalita.druh) {
         case "stát":
             parametry.statistiky = parametry.koalice ? predpona + "statistics-obce2.csv" : predpona + "statistics-obce.csv"
             break;
@@ -35,7 +35,7 @@ if(parametry.typzobrazeni == "normální") {
     parametry.legendazdroj = parametry.koalice ? "vysledky_cr2.json" : "vysledky_cr.json"
 } else if(parametry.typzobrazeni == "účast") {
 
-    switch (parametry.lokalita) {
+    switch (parametry.lokalita.druh) {
         case "stát":
             parametry.statistiky = "statistics-obce.csv"
             break;
