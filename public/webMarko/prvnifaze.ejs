@@ -30,7 +30,7 @@
                     <%} else {%>
                         <dialog id="prubeh"></div>
                         <script type="module">
-                            import { stahnoutSadu, prubeh, chyba } from "/centrum stahování/script.js"
+                            import { pozadovatSadu, stahnout } from "/centrum stahování/položky/js/index.js"
 
                             let seznam_voleb
 
@@ -87,26 +87,19 @@
                             form.appendChild(select)
                             form.appendChild(submit)
 
-                            function stahnout(e) {
-                                e.preventDefault()
-                                var volby = [document.getElementById('seznamvoleb').value]
-                                var zdroj = stahnoutSadu(volby)
-
-                                prubeh(zdroj, document.getElementById("prubeh"))
-
-                                chyba(zdroj)
-
-                                zdroj.addEventListener("konec", function(e) {
-                                    zdroj.close()
-                                    document.getElementById('prubeh').close()
-                                    document.querySelector("#zpracovatvolby").removeEventListener("submit", stahnout)
-                                    htmx.process(document.body)
-                                    htmx.trigger("#zpracovatvolby", "submit")
-                                    document.querySelector("faze0").innerHTML = "<p>Probíhá zpracování voleb a vytváření mapy...</p>"
-                                })
+                            function odeslatformularvolby() {
+                                form.removeEventListener("submit", odeslatformularstahovani)
+                                htmx.process(document.body)
+                                htmx.trigger("#zpracovatvolby", "submit")
+                                document.querySelector("faze0").innerHTML = "<p>Probíhá zpracování voleb a vytváření mapy...</p>"
                             }
 
-                            form.addEventListener("submit", stahnout)
+                            function odeslatformularstahovani(e) {
+                                e.preventDefault();
+                                stahnout(form, null, pozadovatSadu, odeslatformularvolby);
+                            }
+
+                            form.addEventListener("submit", odeslatformularstahovani)
 
                             document.getElementById("faze0").querySelector("div").appendChild(form)
                         </script>
