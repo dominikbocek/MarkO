@@ -1,12 +1,12 @@
 import { legenda_normalni } from "../../legendy/legenda-normalni.js"
-import { nactenistran, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
+import { nactenivysledku, nactenicsv } from "/společné/mapy/vykreslení/načtení.js"
 
-export async function vykresleni(svg, subunits, druhvoleb) {
+export async function vykresleni(svg, subunits) {
   // vykreslení mapy
 
   const legendaelement = d3.select("#legenda")
 
-  const strany = await nactenistran(parametry.legendazdroj)
+  const strany = await nactenivysledku(parametry.legendazdroj)
   const statistiky = await nactenicsv(parametry.statistiky)
 
   subunits.features.forEach(element => {
@@ -47,7 +47,7 @@ export async function vykresleni(svg, subunits, druhvoleb) {
       } else {
         let identifikator
 
-        switch (druhvoleb) {
+        switch (parametry.druh) {
           case "prezidentské":
             identifikator = "CKAND"
             break;
@@ -72,9 +72,9 @@ export async function vykresleni(svg, subunits, druhvoleb) {
     .attr("stroke-width", "0.25px")
     .attr("stroke-linejoin", "round")
 
-  legenda_normalni(legendaelement, strany, druhvoleb)
+  legenda_normalni(legendaelement, strany, parametry.druh)
 
   return {
-    strany: strany
+    subunits: subunits, strany: strany
   }
 }

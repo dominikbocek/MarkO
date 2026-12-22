@@ -37,5 +37,7 @@ export async function vykresleni(svg, subunits) {
 
   legenda_skala(legendaelement, procentualnirozsah)
 
-  return ""
+  return {
+    subunits: subunits
+  }
 }
