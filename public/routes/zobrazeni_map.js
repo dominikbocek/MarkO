@@ -52,7 +52,7 @@ function obce_obvody_vsechny_volby(router, url, typzobrazeni) {
             throw new chyby.AppError("Praha má v krajských volbách útrum.", 404)
         }
 
-        return res.render(`${cwd()}/společné/mapa.html`, {volby:req.params.volby, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni, URLParams: req.query})
+        return res.render(`${cwd()}/společné/mapa.html`, {params:req.params, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni, URLParams: req.query})
     })
 }
 
@@ -71,7 +71,7 @@ function snemovna_kraje_prezident(router, url, typzobrazeni) {
         info.lokalita = {druh: "stát"} // pokud není stanoveno jinak, pro sněmovní, krajské a prezidentské volby platí lokalita stát; NUTNO přepsat v případě kteréhokoliv jiného území VÝHRADNĚ v sekci daného území; tento řádek NEPŘEPISOVAT
 
         const souborynastaveni = fs.readdirSync(`${cwd()}/společné/mapy/nastavení`)
-        return res.render(`${cwd()}/společné/mapa.html`, {volby:req.params.volby, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni, URLParams: req.query});       
+        return res.render(`${cwd()}/společné/mapa.html`, {params:req.params, info:info, typzobrazeni:typzobrazeni, souborynastaveni: souborynastaveni, URLParams: req.query});       
     });
 }
 
