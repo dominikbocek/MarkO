@@ -1,6 +1,14 @@
-async function stahnout(mapaparser) {
-      // The Wasm must be initialized first
-      await resvg.initWasm(fetch('/node_modules/@resvg/resvg-wasm/index_bg.wasm'))
+(async function() {await resvg.initWasm(fetch('/node_modules/@resvg/resvg-wasm/index_bg.wasm'))})()
+
+async function stahnout() {// přidat styl tloušťky čáry hranic vrstev
+      let parser = new DOMParser()
+      let mapaparser = parser.parseFromString(document.getElementById("mapa").outerHTML, "image/svg+xml")
+      let legendaparser = parser.parseFromString(document.getElementById("legenda").innerHTML, "image/svg+xml")
+      legendaparser.querySelector("g").id = "legenda"
+      mapaparser.querySelector("svg").setAttribute("viewBox", "0 0 1800 750")
+      mapaparser.querySelector("svg").innerHTML += legendaparser.querySelector("g").outerHTML
+      mapaparser.querySelector("svg").innerHTML += `<style>#mapa .vrstva path {stroke-width: 2px; stroke-linejoin: round;}</style>`
+      mapaparser.getElementById("legenda").setAttribute("transform", "translate(1400,50)")
 
       const font = await fetch('/Roboto/static/Roboto-Regular.ttf')
       if (!font.ok) return
@@ -23,6 +31,5 @@ async function stahnout(mapaparser) {
       var odkaz = document.createElement("a")
       odkaz.href = svgURL
       odkaz.download = `${parametry.popisek}.png`
-      document.getElementById('output').src = svgURL
       odkaz.click()
 }
