@@ -1,22 +1,26 @@
-//seznam
-export async function seznam() {
-  var strany = []
-  let data
-  try {
-    data = await d3.csv(parametry.seznamstran)
-  } catch (error) {
-    try {
-      data = await d3.csv(parametry.seznamstran2)
-    } catch (error) {
-      throw new Error("Seznam volebních subjektů neexistuje.");
-    }
-  }
-      
+import { nactenisubjektu } from "/společné/mapy/vykreslení/načtení.js"
+
+async function parovani() {
+  const data = await nactenisubjektu(parametry.seznamstran, parametry.seznamstran2)
+
   const result = Object.values(data).map(item => ({
     "OSTRANA": item.OSTRANA,
     "ZKRATKAO30": item.ZKRATKAO30,
     "POR_STR_HL": item.POR_STR_HL
-  }));      
+  }));
+
+  return result
+}
+
+export async function aktualnistrana() {
+  const result = await parovani()
+  return `${result.find(element => element["POR_STR_HL"] == parametry.hledanastrana)["ZKRATKAO30"]}`
+}
+
+//seznam
+export async function seznam() {
+  let strany = []
+  const result = await parovani()
 
   result.forEach(function (element) {if(cisla.find((cislo) => cislo == Number(element["POR_STR_HL"]))) {strany.push(element["POR_STR_HL"] + ";" + element["ZKRATKAO30"])}})
   var select = document.getElementById("seznam");
@@ -26,6 +30,4 @@ export async function seznam() {
     option.value = strana.split(";")[0]
     select.appendChild(option);
   });
-
-  return `${result.find(element => element["POR_STR_HL"] == parametry.hledanastrana)["ZKRATKAO30"]}`
 }
