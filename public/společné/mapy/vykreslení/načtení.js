@@ -16,7 +16,7 @@ export async function nactenimapy(url) {
   }
 }
 
-export async function nactenistran(url) {
+export async function nactenivysledku(url) {
   try {
     return await d3.json(url)
   } catch(err) {
@@ -30,4 +30,23 @@ export async function nactenicsv(url) {
   } catch(err) {
     chyba(err, url)
   }
+}
+
+export async function nactenisubjektu(url, zalozniurl = "") {
+  let data
+  try {
+    data = await d3.csv(url)
+  } catch (error) {
+    if(zalozniurl !== "") {
+      try {
+        data = await d3.csv(zalozniurl)
+      } catch (error) {
+        throw new Error("Seznam volebních subjektů neexistuje.");
+      }
+    } else {
+      throw new Error("Seznam volebních subjektů neexistuje.");
+    }
+  }
+
+  return data
 }
