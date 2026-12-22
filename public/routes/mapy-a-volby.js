@@ -67,7 +67,7 @@ router.get('/js/seznam.js/:volby/obce/:obec/', (req, res, next) => {
     vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/samostatné`)
 })
 router.get('/js/seznam.js/:volby/obce/:obec/:obvod/', (req, res, next) => {
-    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/samostatné`)
+    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/${req.params.obvod}/samostatné`)
 })
 
 module.exports = router;
