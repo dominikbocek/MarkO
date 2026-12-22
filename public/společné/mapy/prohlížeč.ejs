@@ -47,7 +47,7 @@
         <div id="vyber">
           <!-- začátek sekce pouze pro samostatné mapy -->
           <% if(typzobrazeni == "samostatné") {%>
-          <select id="seznam" class="form-select" onchange="location.href='?strana=' + this.value">
+          <select id="seznam" class="form-select">
             <option disabled selected style="display: none">vyber subjekt</option>
           </select><% } %>
           <!-- konec sekce pouze pro samostatné mapy -->
@@ -84,7 +84,6 @@
       </figure>
     </section>
     <!-- vykreslení mapy -->
-    <script src="/node_modules/@resvg/resvg-wasm/index.min.js"></script>
     <script type="module">
       import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
       import { vykresleni } from '<%- urlvykresleni%>'
@@ -106,6 +105,7 @@
             vrstva["data"] = await nactenimapy(vrstva["url"])
           }
 
+          vrstvyjson.push({"název": "území", "data": subunits}) // kvůli správnému zarovnání vrstev
           return true
         })()
       } else {nactenivrstevdokonceno = true}
@@ -117,38 +117,45 @@
         }
       }, 2000)
 
-      vrstvyjson.push({"název": "území", "data": subunits})
-
-      vykresleni(d3.select("#mapa g"), subunits, parametry.druh)
-      .then(async function({strany}) {
-        infobox(subunits, strany, info)
+      function mapa() {vykresleni(d3.select("#mapa g"), structuredClone(subunits))
+      .then(function({subunits, strany}) {
+        infobox(structuredClone(subunits), strany, info)
         nactenimapydokonceno = true
-        let parser = new DOMParser()
-        let mapaparser = parser.parseFromString(document.getElementById("mapa").outerHTML, "image/svg+xml")
-        let legendaparser = parser.parseFromString(document.getElementById("legenda").innerHTML, "image/svg+xml")
-        legendaparser.querySelector("g").id = "legenda"
-        mapaparser.querySelector("svg").setAttribute("viewBox", "0 0 1800 750")
-        mapaparser.querySelector("svg").innerHTML += legendaparser.querySelector("g").outerHTML
-        mapaparser.getElementById("legenda").setAttribute("transform", "translate(1400,50)")
-        document.getElementById("stahnout").onclick = function() {stahnout(mapaparser)}
+        document.getElementById("stahnout").onclick = function() {stahnout()}
       })
       .catch(function(error) {
         console.error(error)
-      })
+        document.getElementById("nacitani").innerHTML = `Při vykreslování mapy se vyskytla chyba: <b>${error}</b>`
+      })}
 
-    //popisek
-    function Popisek(popisek) {
-      document.getElementById("popisek").innerText = `Mapa volebních výsledků pro ${popisek}`
-    }
+      mapa()
 
-    <% if(typzobrazeni == "normální" || typzobrazeni == "účast") {%>
-    parametry.popisek = `<% if(info["lokalita"]["druh"] == "stát") {%>ČR<%} else {%><%- info["lokalita"]["NAZEVZAST"]%><% }; %>, <%- info["název"] %>`
-    Popisek(parametry.popisek)
-    <%} else {%>
       //popisek
-      import { seznam } from "<%- urlseznam %>"
+      function Popisek(popisek) {
+        document.getElementById("popisek").innerText = `Mapa volebních výsledků pro ${popisek}`
+      }
 
-      seznam().then(function(popisek) {parametry.popisek = `<% if(info["lokalita"]["druh"] == "stát") {%>ČR<%} else {%><%- info["lokalita"]["NAZEVZAST"]%><% }; %>, ${popisek}, <%- info["název"] %>`; Popisek(parametry.popisek)})
-    <% } %>
+      if(parametry.typzobrazeni == "normální" || parametry.typzobrazeni == "účast") {
+        parametry.popisek = `${parametry.lokalita=="stát"?"ČR":parametry.lokalita.NAZEVZAST}, ${parametry.název}`
+        Popisek(parametry.popisek)
+      } else {
+        const seznam = await import("<%- urlseznam %>")
+
+        seznam.seznam()
+
+        document.getElementById("seznam").onchange = function() {
+          console.log(this.value);
+          parametry.csv = `${predpona}/samostatné/${this.value}${parametry.lokalita.druh=="stát"?"-obce":""}.csv`;
+          document.getElementById("vysledky").innerHTML = "";
+          if ('URLSearchParams' in window) {
+            const url = new URL(window.location)
+            url.searchParams.set("strana", this.value)
+            history.pushState(null, '', url);
+          };
+          mapa()
+        }
+
+        parametry.popisek = `${parametry.lokalita.druh=="stát"?"ČR":parametry.lokalita.NAZEVZAST}, ${await seznam.aktualnistrana()}, ${parametry.název}`
+        Popisek(parametry.popisek)
+      }
     </script>
-    <img id="output" />
