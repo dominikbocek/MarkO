@@ -55,6 +55,9 @@ router.get('/centrum-stahovani/', (req, res, next) => {
     }}
 
     souboryNastaveni.forEach(element => {
+        if(!fs.existsSync(adresarNastaveni)) {
+            fs.mkdirSync(adresarNastaveni)
+        }
         if(!fs.existsSync(`${adresarNastaveni}/${element["soubor"]}`)) {
             fs.writeFileSync(`${adresarNastaveni}/${element["soubor"]}`, `{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
         }
