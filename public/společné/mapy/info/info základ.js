@@ -55,10 +55,9 @@ function infonazev2_obce_obvody(d) {
 }
 
 export function infonazev(d, obvody) {
-    if(parametry.lokalita == "stát" || parametry.druh !== "komunální") {
+    if(parametry.lokalita.druh == "stát" || parametry.druh !== "komunální") {
         return infonazev_stat(d)
-    } else if(parametry.lokalita == "obec" || parametry.lokalita == "obvod") {
-        console.log("test")
+    } else if(parametry.lokalita.druh == "obec" || parametry.lokalita.druh == "obvod") {
         return infonazev2_obce_obvody(d, obvody)
     }
 }
