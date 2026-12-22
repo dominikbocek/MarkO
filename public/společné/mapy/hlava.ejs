@@ -21,7 +21,11 @@
     <%
     switch (info["druh"]) {
       case "komunální":
-        %><script src="/volby/js/seznam.js/<%= info['název'] %>/obce/<%= info['lokalita']['KODZASTUP'] %>/"></script><%
+        if(info.lokalita.druh == "obec") {
+        %><script src="/volby/js/seznam.js/<%= info['název'] %>/obce/<%= info['lokalita']['KODZASTUP'] %>/"></script><%}
+        else if(info.lokalita.druh == "obvod") {
+        %><script src="/volby/js/seznam.js/<%= info['název'] %>/obce/<%= params.obec %>/<%= info['lokalita']['KODZASTUP'] %>/"></script><%
+        }
         break;
       case "krajské":
       case "sněmovní":
@@ -34,15 +38,12 @@
     %>
     <%} %>
     <script>
-      const parametry = {}
-      parametry.volby = "<%= info["název"] %>"
+      const parametry = <%- JSON.stringify(info) %>
       parametry.typzobrazeni = "<%- typzobrazeni %>"
-      parametry.druh = "<%- info["druh"] %>"
-      parametry.lokalita = "<%- info["lokalita"]["druh"] %>"
-      parametry.id_obce = "<% if(info.lokalita.druh !== 'stát') {%><%= info['lokalita']['KODZASTUP'] %><%} %>"
     </script>
     <script src="<%- urlparametry %>"></script>
-    <!-- stahování -->
+    <!-- předevení do PNG a stahování -->
+    <script src="/node_modules/@resvg/resvg-wasm/index.min.js"></script>
     <script src="/společné/mapy/js/stáhnout_mapu.js"></script>
     <!-- Font Awesome -->
     <link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/all.min.css" />
