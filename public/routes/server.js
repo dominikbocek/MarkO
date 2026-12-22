@@ -12,22 +12,20 @@ function server() {
 
     app.use(express.urlencoded({
         extended: false,
-        limit: "100mb"
+        limit: "2000mb"
     }));
 
-    app.use(express.raw({
-        limit: "100mb"
+    app.use(express.json({
+        limit: "1mb"
     }));
 
-    // zachytávání základních url adres
+    /*app.use(express.text({
+        limit: "2000mb"
+    }));*/
 
-    app.get("/", (req, res, next) => {
-        res.render(`${cwd()}/index.html`)
-    })
-
-    app.get("/info", (req, res, next) => {
-        res.render(`${cwd()}/info.html`)
-    })
+    /*app.use(express.raw({
+        limit: "2000mb"
+    }));*/
 
     app.use(express.static(cwd()))
 
