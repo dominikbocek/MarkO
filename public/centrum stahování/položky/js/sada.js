@@ -22,7 +22,8 @@ seznam_voleb.forEach(element => {
     let volby = document.createElement("input")
     volby.type = "checkbox"
     volby.id = `${element["NÁZEV"]}`
-    volby.name = `${element["NÁZEV"]}`
+    volby.name = "volby"
+    volby.value = `${element["NÁZEV"]}`
     volby.classList.add("form-check-input")
     let popis = document.createElement("label")
     popis.innerText = element["NÁZEV"]

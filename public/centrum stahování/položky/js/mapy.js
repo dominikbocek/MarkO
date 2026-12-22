@@ -7,7 +7,8 @@ zdroje.forEach(element => {
 
     let mapa = document.createElement("input")
     mapa.type = "checkbox"
-    mapa.name = element["rok"]
+    mapa.name = "mapa"
+    mapa.value = element["rok"]
     mapa.id = element["rok"]
     mapa.classList.add("form-check-input")
 

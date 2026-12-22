@@ -18,7 +18,6 @@
                 <script>document.querySelector('#nastaveni').showModal()</script>
         <% } else {%>
                 <script>
-                    document.getElementById(parametry.get('sekce')).style.visibility = 'visible'
                     document.querySelector('#nastaveni').innerHTML += `<button class='zavrit btn-close' onclick='this.parentElement.close()'></button>`
                 </script>
         <% } %>

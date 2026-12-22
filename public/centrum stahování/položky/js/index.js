@@ -49,7 +49,7 @@ function pozadovatVrstvu(vrstvy) {
     })
 }
 
-function stahnout(formular, sekce, funkceNaOdeslani) {
+function stahnout(formular, sekce, funkceNaOdeslani, potom = null) {
     const data_formulare = Array.from(new FormData(formular))
     if(data_formulare == 0) {
         alert("Nevybrali jste žádné položky.")
@@ -58,10 +58,12 @@ function stahnout(formular, sekce, funkceNaOdeslani) {
 
     let polozky = []
     data_formulare.forEach(element => {
-        polozky.push(element[0])
+        polozky.push(element[1])
     });
 
-    sekce.innerHTML = "<dialog id='prubeh'></dialog>"
+    if(sekce !== null) {
+        sekce.innerHTML = "<dialog id='prubeh'></dialog>"
+    }
 
     var zdroj = funkceNaOdeslani(polozky)
 
@@ -70,7 +72,13 @@ function stahnout(formular, sekce, funkceNaOdeslani) {
     zdroj.addEventListener("konec", function(e) {
         zdroj.close()
         document.getElementById('prubeh').close()
-        sekce.innerHTML = "<p>Stahování dokončeno.</p>"
+        if(sekce !== null) {
+            sekce.innerHTML = "<p>Stahování dokončeno.</p>"
+        }
+
+        if(potom !== null) {
+            potom()
+        }
     })
 }
 

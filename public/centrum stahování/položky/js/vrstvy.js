@@ -7,7 +7,8 @@ zdroje.forEach(element => {
 
     let vrstva = document.createElement("input")
     vrstva.type = "checkbox"
-    vrstva.name = element["název"]
+    vrstva.name = "vrstva"
+    vrstva.value = element["název"]
     vrstva.id = element["název"]
     vrstva.classList.add("form-check-input")
 
