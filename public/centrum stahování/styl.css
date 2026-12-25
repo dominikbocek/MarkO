@@ -133,3 +133,7 @@ div:has(input[type="checkbox"]:disabled) {
 section > form label {
     margin-left: 5px;
 }
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}

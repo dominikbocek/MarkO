@@ -69,6 +69,8 @@ function stahnout(formular, sekce, funkceNaOdeslani, potom = null) {
 
     prubeh(zdroj, document.getElementById("prubeh"))
 
+    chyba(zdroj)
+
     zdroj.addEventListener("konec", function(e) {
         zdroj.close()
         document.getElementById('prubeh').close()
@@ -83,5 +85,5 @@ function stahnout(formular, sekce, funkceNaOdeslani, potom = null) {
 }
 
 export {
-    prubeh, chyba, stahnout, pozadovatSadu, pozadovatMapu, pozadovatVrstvu
+    stahnout, pozadovatSadu, pozadovatMapu, pozadovatVrstvu
 }

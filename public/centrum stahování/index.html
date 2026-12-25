@@ -98,6 +98,14 @@
             css.innerHTML = await d3.text("/centrum stahování/styl-test-b.css")
             document.body.appendChild(css)
         }
+
+        if(document.getElementById("prubeh") !== null) {
+            document.getElementById("prubeh").addEventListener("keydown", (e) => {
+                if(e.key == "Escape") {
+                    e.preventDefault()
+                }
+            })
+        }
     </script>
 </body>
 </html>
