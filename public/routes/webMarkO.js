@@ -107,43 +107,43 @@ router.post('/github', (req, res, next) => {
     }
 
     async function zjistit_soubory_ke_stazeni(slozka) {
-        try {
-            const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
-            if (!github_api_json.ok) {
-                throw new Error(github_api_json.status);
-            }
+        const github_api_json = await fetch(`https://api.github.com/repos/dominikbocek/marko_sada/contents/${slozka}`)
+        if (!github_api_json.ok) {
+            throw new Error(github_api_json.status);
+        }
 
-            const soubory = await github_api_json.json()
+        const soubory = await github_api_json.json()
 
-            if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
-                fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
-            }
+        if(!fs.existsSync(`${cwd()}/../sada/${slozka}`)) {
+            fs.mkdirSync(`${cwd()}/../sada/${slozka}`)
+        }
 
-            for (let klic of soubory) {
-                let lokalnicesta = `${cwd()}/../sada/${slozka}/${klic["name"]}`
-                if (fs.existsSync(lokalnicesta)) {
-                    // zjistit, zda soubor již existuje; pokud ano, spočítat SHA a porovnat s GitHubem; pokud se nebudou shodovat, stáhnout požadovaný soubor
-                    if(pomocnefunkce.calculateGitBlobSHA1(lokalnicesta) !== klic["sha"]) {
-                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
-                        }
-                    } else {
-                        await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
-                    }
+        for (let klic of soubory) {
+            let lokalnicesta = `${cwd()}/../sada/${slozka}/${klic["name"]}`
+            if (fs.existsSync(lokalnicesta)) {
+                // zjistit, zda soubor již existuje; pokud ano, spočítat SHA a porovnat s GitHubem; pokud se nebudou shodovat, stáhnout požadovaný soubor
+            if(pomocnefunkce.calculateGitBlobSHA1(lokalnicesta) !== klic["sha"]) {
+                await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
                 }
-
-        } catch (error) {
-            throw new Error(`Chyba při stahování souboru: ${error}`);
-        } 
+            } else {
+                await pomocnefunkce.stahnout(klic["download_url"], `${cwd()}/../sada/${slozka}/${klic["name"]}`, res, klic["size"])
+            }
+        }
     }
 
     (async () => {
         let volby = req.body.volby
         for (let polozka of volby) {
-            await zjistit_soubory_ke_stazeni(polozka)
+            try {await zjistit_soubory_ke_stazeni(polozka)}
+            catch(error) {
+                console.log("Vyskytla se chyba: ", error)
+                res.setHeader("Content-type", "text/event-stream")
+                return res.write("event: chyba\ndata: {\"hlášení\": \"Během stahování došlo k chybě: " + error + "\"}\n\n")
+            }
         }
 
         if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
-        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n") // v případě chyby už klient tuto zprávu nepřijme, protože SSE ukončí spojení
     })()
 })
 
@@ -152,26 +152,39 @@ router.post('/shp', (req, res, next) => {
         let mapy = req.body.mapy
         let seznam_map = JSON.parse(fs.readFileSync(`${cwd()}/shp.json`))
         for (let mapa of mapy) {
-            await pomocnefunkce.stahnout(seznam_map.filter(function(element) {return element["rok"] == mapa})[0]["url"], `${cwd()}/../okrsky/volební/${mapa}/${mapa}.zip`, res)
+            try{
+                await pomocnefunkce.stahnout(seznam_map.filter(function(element) {return element["rok"] == mapa})[0]["url"], `${cwd()}/../okrsky/volební/${mapa}/${mapa}.zip`, res)
+            }
+            catch(error) {
+                console.log("Vyskytla se chyba:", error)
+                res.setHeader("Content-type", "text/event-stream")
+                res.write("event: chyba\ndata: {\"hlášení\": \"Během stahování došlo k chybě: " + error + "\"}\n\n")
+            }
         }
 
         if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
-        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n") // v případě chyby už klient tuto zprávu nepřijme, protože SSE ukončí spojení
     })()
 })
 
 router.post('/vrstvy', (req, res, next) => {
     (async () => {
         let vrstvy = req.body.vrstvy
-        console.log(vrstvy)
         let zdroj = JSON.parse(fs.readFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`))
         for (let vrstva of vrstvy) {
             let udaje = zdroj.filter(function(element) {return element["název"] == vrstva})[0]
-            await pomocnefunkce.stahnout(udaje["puvodniurl"], `${cwd()}/${udaje["url"]}`, res)
+            try{
+                await pomocnefunkce.stahnout(udaje["puvodniurl"], `${cwd()}/${udaje["url"]}`, res)
+            }
+            catch(error) {
+                console.log("Vyskytla se chyba:", error)
+                res.setHeader("Content-type", "text/event-stream")
+                res.write("event: chyba\ndata: {\"hlášení\": \"Během stahování došlo k chybě: " + error + "\"}\n\n")  
+            }
         }
 
         if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
-        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n")
+        res.write("event: konec\ndata: {\"hlášení\": \"Proces stahování byl dokončen.\"}\n\n") // v případě chyby už klient tuto zprávu nepřijme, protože SSE ukončí spojení
     })()
 })
 
