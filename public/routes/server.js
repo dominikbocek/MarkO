@@ -27,6 +27,14 @@ function server() {
         limit: "2000mb"
     }));*/
 
+    app.get("/", (req, res, next) => {
+        res.render(`${cwd()}/index.html`)
+    })
+
+    app.get("/info", (req, res, next) => {
+        res.render(`${cwd()}/info.html`)
+    })
+
     app.use(express.static(cwd()))
 
     // webová verze programu
