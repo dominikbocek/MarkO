@@ -8,7 +8,7 @@ if [ "$1" == "-n" ]; then
     # parametr slouží jako cesta k datům o okrscích (viz struktura složky okrsky)
     if ! test -f "$adresar_okrsku/$zdroj/okrsky.shp"; then
         echo "Zadaná cesta k okrskovým mapám neexistuje."
-        exit
+        exit 1
     fi
     python3 "$adresar_okrsku/../společné/reprojekce.py" --vstup "$adresar_okrsku/$zdroj/okrsky.shp" --vystup "$adresar_voleb/okrsky.shp"
     shp2json -n --encoding=utf-8 "$adresar_voleb/okrsky.shp" | ndjson-map 'd.id = d.properties.kod_mco==null?d.properties.kod_obec + "-" + d.properties.cislo:d.properties.kod_mco + "-" + d.properties.cislo, d' > "$adresar_voleb/volebni_okrsky.ndjson"
