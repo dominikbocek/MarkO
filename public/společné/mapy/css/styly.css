@@ -181,13 +181,14 @@ dialog::backdrop {
 }
 
 :root[data-theme="dark"] {
-  body > section, #prohlizec {
+  body > section, #prohlizec, #nacitani {
     background: #0f1720;
+    color: white;
   }
 }
 
 :root[data-theme="light"] {
-  body > section, #prohlizec {
+  body > section, #prohlizec, #nacitani {
     background: #e4e9f7;
   }
 }

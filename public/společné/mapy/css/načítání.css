@@ -49,6 +49,7 @@
     display: grid;
     align-content: center;
     justify-items: center;
+    z-index: 1;
 }
 
 @media (orientation: portrait) {

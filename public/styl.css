@@ -192,3 +192,7 @@ select {
 #seznamobci label:active #seznamobci {
     display: none;
 }
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
