@@ -158,42 +158,36 @@ prehled.get(["/prehled", "/"], (req, res, next) => {
 async function stahnout(url, umisteni, res, velikost = undefined) {
     if (!res.headersSent) {res.setHeader("Content-Type", "text/event-stream")}
 
-    try {
-        const response = await fetch(url);
+    const response = await fetch(url);
 
-        if (!response.ok) {
-            res.write("event: chyba\ndata: {\"hlášení\": \"Spojení nebylo navázáno, bylo přerušeno nebo cílový zdroj není dostupný.\"}\n\n")
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const totalSize = velikost==undefined?response.headers.get('content-length'):velikost;
-
-        let downloaded = 0;
-
-        const progress = new Transform({
-            transform(chunk, encoding, callback) {
-                downloaded += chunk.length;
-
-
-                const percentage = (downloaded / totalSize * 100).toFixed(3);
-                const nazev_souboru = path.basename(umisteni)
-
-                res.write(`data: {"průběh": "${percentage}", "soubor": "${nazev_souboru}"}\n\n`)
-
-                callback(null, chunk);
-            }
-        });
-
-        await pipeline(
-            Readable.fromWeb(response.body),
-            progress,
-            fs.createWriteStream(umisteni)
-        );
-
-    } catch (error) {
-        console.log(error)
+    if (!response.ok) {
         res.write("event: chyba\ndata: {\"hlášení\": \"Spojení nebylo navázáno, bylo přerušeno nebo cílový zdroj není dostupný.\"}\n\n")
+        throw new Error(`HTTP ${response.status}`);
     }
+
+    const totalSize = velikost==undefined?response.headers.get('content-length'):velikost;
+
+    let downloaded = 0;
+
+    const progress = new Transform({
+        transform(chunk, encoding, callback) {
+            downloaded += chunk.length;
+
+
+            const percentage = (downloaded / totalSize * 100).toFixed(3);
+            const nazev_souboru = path.basename(umisteni)
+
+            res.write(`data: {"průběh": "${percentage}", "soubor": "${nazev_souboru}"}\n\n`)
+
+            callback(null, chunk);
+        }
+    });
+
+    await pipeline(
+        Readable.fromWeb(response.body),
+        progress,
+        fs.createWriteStream(umisteni)
+    );
 }
 
 function calculateGitBlobSHA1(filePath) {
