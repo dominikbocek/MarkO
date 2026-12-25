@@ -53,6 +53,8 @@ pip install -r requirements.txt
 Pokud používáte Windows, nainstalujte emulátor Bashe, viz výše. Nezapomeňte v případě přenosné (portable) verze přidat cestu do systémové proměnné PATH.
 <b style="color: red">NEPOUŽÍVEJTE</b> WSL (Windows Subsystem for Linux).
 
+Pozn.: program se odkazuje na Python pomocí příkazu ``` python3 ```. V případě, že se nejedná příkaz, jakým Python spouštíte, je nutné vytvořit kopii nebo alias s příslušným názvem.
+
 ## Použití
 
 Program lze používat buď z příkazového řádku nebo z prohlížeče. Zobrazení map je možné pouze v prohlížeči, odkud je možné mapy stahovat.
@@ -60,6 +62,8 @@ Program lze používat buď z příkazového řádku nebo z prohlížeče. Zobra
 ### Grafická verze
 
 V kořenovém adresáři (ve složce, v níž se program nachází) rozklikněte soubor MarkO (v závislosti na systému bude mít různou příponu). Vyberte možnost z nabídky zmáčknutím čísla a stiskněte enter. Poté přejděte na adresu [localhost](http://localhost). Pokud jste ppostupovali správně, objeví se uvítací obrazovka. Po stisknutí tlačíka Začít si z rozbalovacího seznamu vyberete volby, jejichž mapu chcete vytvořit. Jakmile bude zpracování dokončeno, program vás odkáže na stránku s mapou.
+
+Pozn.: Program stahuje podkladové materiály mimo jiné také z GitHubu (narozdíl od ČSÚ se odtud stahuje jenom nezbytné minimum). API GitHubu má limit přístupu (viz [zde](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2026-03-10)), ale za normálních okolností byste ho neměli překročit.
 
 ### CLI verze
 
