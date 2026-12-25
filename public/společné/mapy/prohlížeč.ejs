@@ -83,8 +83,28 @@
         </dialog>
       </figure>
     </section>
+    <script>
+      function deepFreeze (o) {
+        Object.freeze(o);
+        if (o === undefined) {
+          return o;
+        }
+        
+        Object.getOwnPropertyNames(o).forEach(function (prop) {
+          if (o[prop] !== null
+          && (typeof o[prop] === "object" || typeof o[prop] === "function")
+          && !Object.isFrozen(o[prop])) {
+            deepFreeze(o[prop]);
+          }
+        });
+        
+        return o;
+      };
+    </script>
     <!-- vykreslení mapy -->
     <script type="module">
+      'use strict'
+      // importy
       import { vykresleni_zaklad } from "/společné/mapy/vykreslení/vykreslení.js"
       import { vykresleni } from '<%- urlvykresleni%>'
       import { infobox } from "/společné/mapy/info/info základ.js"
@@ -92,8 +112,46 @@
       import { nactenimapy } from "/společné/mapy/vykreslení/načtení.js"
       import * as Zoom from "/společné/mapy/js/zoom.js"
 
-      const data = await nactenimapy(parametry.data)
-      const subunits = await vykresleni_zaklad(data) // načtení mapy území
+      // nezbytné pomocné funkce
+
+      function mapa() {
+        vykresleni(d3.select("#mapa g"), structuredClone(subunits))
+        .then(function({subunits, strany}) {
+          infobox(structuredClone(subunits), strany, info)
+          nactenimapydokonceno = true
+          nactenimapydokonceno = nactenivrstevdokonceno
+          document.getElementById("stahnout").onclick = function() {stahnout()}
+        })
+        .catch(function(error) {
+          console.error(error)
+          document.getElementById("nacitani").innerHTML = `Při vykreslování mapy se vyskytla chyba: <b>${error}</b>`
+        })
+      }
+
+      function nacitaciObrazovkaProOpetovneVykresleni() {
+        nactenimapydokonceno = false
+        document.getElementById("nacitani").style.display = "grid"
+        document.getElementById("prohlizec").style.visibility = "hidden"
+        let intervaldokonceno = setInterval(function() {
+          if(nactenimapydokonceno) {
+            document.getElementById("nacitani").style.display = "none"
+            document.getElementById("prohlizec").style.visibility = "visible"
+            clearInterval(intervaldokonceno)
+          }
+        }, 1000)
+      }
+
+      window.mapa = mapa
+      window.nacitaciObrazovkaProOpetovneVykresleni = nacitaciObrazovkaProOpetovneVykresleni
+
+      function Popisek(popisek) {
+        document.getElementById("popisek").innerText = `Mapa volebních výsledků pro ${popisek}`
+      }
+
+      // zbytek magie
+
+      const data = await nactenimapy(parametry.data) // načtení mapy
+      const subunits = await vykresleni_zaklad(data) // předžvýkání mapy
 
       let nactenivrstevdokonceno = false
       let nactenimapydokonceno = false
@@ -106,56 +164,45 @@
           }
 
           vrstvyjson.push({"název": "území", "data": subunits}) // kvůli správnému zarovnání vrstev
+          deepFreeze(vrstvyjson)
           return true
         })()
       } else {nactenivrstevdokonceno = true}
 
-      const intervaldokonceno = setInterval(function() {
+      let intervaldokonceno = setInterval(function() {
         if(nactenivrstevdokonceno && nactenimapydokonceno) {
           document.getElementById("nacitani").style.display = "none"; document.getElementById("prohlizec").style.visibility = "visible";
           clearInterval(intervaldokonceno)
         }
-      }, 2000)
-
-      function mapa() {vykresleni(d3.select("#mapa g"), structuredClone(subunits))
-      .then(function({subunits, strany}) {
-        infobox(structuredClone(subunits), strany, info)
-        nactenimapydokonceno = true
-        document.getElementById("stahnout").onclick = function() {stahnout()}
-      })
-      .catch(function(error) {
-        console.error(error)
-        document.getElementById("nacitani").innerHTML = `Při vykreslování mapy se vyskytla chyba: <b>${error}</b>`
-      })}
+      }, 1000)
 
       mapa()
 
-      //popisek
-      function Popisek(popisek) {
-        document.getElementById("popisek").innerText = `Mapa volebních výsledků pro ${popisek}`
-      }
 
+      // popisek mapy
       if(parametry.typzobrazeni == "normální" || parametry.typzobrazeni == "účast") {
         parametry.popisek = `${parametry.lokalita=="stát"?"ČR":parametry.lokalita.NAZEVZAST}, ${parametry.název}`
         Popisek(parametry.popisek)
       } else {
-        const seznam = await import("<%- urlseznam %>")
+        const seznam = await import("<% if(urlseznam !== undefined) {%><%- urlseznam %><%}%>")
 
         seznam.seznam()
-
-        document.getElementById("seznam").onchange = function() {
-          console.log(this.value);
-          parametry.csv = `${predpona}/samostatné/${this.value}${parametry.lokalita.druh=="stát"?"-obce":""}.csv`;
-          document.getElementById("vysledky").innerHTML = "";
-          if ('URLSearchParams' in window) {
-            const url = new URL(window.location)
-            url.searchParams.set("strana", this.value)
-            history.pushState(null, '', url);
-          };
-          mapa()
-        }
 
         parametry.popisek = `${parametry.lokalita.druh=="stát"?"ČR":parametry.lokalita.NAZEVZAST}, ${await seznam.aktualnistrana()}, ${parametry.název}`
         Popisek(parametry.popisek)
       }
+
+      // překreslení mapy při změně strany
+
+      if(parametry.typzobrazeni == "samostatné")
+        document.getElementById("seznam").onchange = function() {
+          console.log(this.value);
+          parametry.csv = `${predpona}/samostatné/${this.value}${parametry.lokalita.druh=="stát"?"-obce":""}.csv`;
+          document.getElementById("vysledky").innerHTML = "";
+          const url = new URL(window.location)
+          url.searchParams.set("strana", this.value)
+          history.pushState(null, '', url);
+          nacitaciObrazovkaProOpetovneVykresleni()
+          mapa()
+        }
     </script>
