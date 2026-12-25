@@ -34,7 +34,7 @@ let color = function(rozsah) {
         .clamp(true)
 
     const vlastni = d3.scaleLinear()
-        .domain(parametry.urlParams.get("procenta")==null?true:parametry.urlParams.get("procenta").split(",").map(Number))
+        .domain(parametry.urlParams.get("procenta")==null?true:parametry.urlParams.get("procenta").split("-").map(Number))
         .range([barva1, prostrednibarva, barva2])
         .clamp(true)
 

@@ -38,7 +38,9 @@ async function vykresleni_univerzalni(svg, subunits) {
 
   legenda_skala(legendaelement, procentualnirozsah)
 
-  return subunits
+  return {
+    subunits: subunits
+  }
 }
 
 let vykresleni

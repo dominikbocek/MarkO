@@ -1,12 +1,12 @@
 const nacitaciObrazovka = document.getElementById("nacitani")
 
 function chyba(hlaseni, url) {
-  nacitaciObrazovka.innerHTML = `<p>Chyba při načítání dat z adresy <b>${url}</b>. Soubor pravděpodobně neexistuje nebo není podporován.</p>`;
   throw new Error(`Chyba při načítání dat: url: ${url}, chyba: ${hlaseni}.`);
 }
 
 export async function nactenimapy(url) {
   if(parametry.typzobrazeni == "samostatné" && isNaN(parametry.hledanastrana)) {
+    nacitaciObrazovka.innerHTML = `<p>Neplatné ID.</p>`;
     throw new Error("Neplatné ID.")
   }
   try {

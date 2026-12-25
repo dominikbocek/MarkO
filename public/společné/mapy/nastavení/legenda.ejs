@@ -1,6 +1,6 @@
 <div>
                 <h3>Legenda</h3>
-                <select id="rozsah" class="form-select" onchange="if(this.value !== 'vlastni') {location.href='?<% if(typzobrazeni != "účast") {%>strana=' + parametry.hledanastrana + '&<% } %>rozsah=' + this.value} else {document.getElementById('procenta').style.display = 'block'}">
+                <select id="rozsah" class="form-select">
                   <option disabled selected style="display: none">Vyber procentuální rozsah</option>
                   <option value="velmimale">Velmi malý (0 - 10 %)</option>
                   <option value="male">Malý (0 - 25 %)</option>
@@ -14,7 +14,7 @@
                     <input type="number" id="bod1" name="bod1" min="0" max="100" style="display: inline;width: 50%;" class="form-control">
                     <input type="number" id="bod2" name="bod2" min="0" max="100" style="display: inline;width: 50%;" class="form-control">
                   </div>
-                  <button type="button" class="btn" onclick="if(document.getElementById('bod1').value == document.getElementById('bod2').value) {alert('Hodnoty nesmí být stejné.')} else {location.href='?<% if(typzobrazeni != "účast") {%>strana=' + parametry.hledanastrana + '&<% } %>rozsah=vlastni' + this.value+'&procenta='+document.getElementById('bod1').value+','+document.getElementById('bod2').value}">OK</button>
+                  <button type="button" class="btn">OK</button>
                 </div>
               </div>
               <script>
@@ -29,3 +29,36 @@
                   document.getElementById("bod2").oninput = overeniVstupu
                 </script>
               <% pocetnastaveni +=1 %>
+              <script type="module">
+                import { vykresleni } from '<%- urlvykresleni%>'
+
+                const url = new URL(window.location)
+
+                document.getElementById("rozsah").onchange = function() {
+                  console.log(this.value);
+                  if(this.value == 'vlastni') {
+                    document.getElementById('procenta').style.display = 'block'
+                    parametry.rozsah = this.value
+                  } else {
+                    document.getElementById('procenta').style.display = 'none'
+                    document.getElementById("vysledky").innerHTML = "";
+                    url.searchParams.set("rozsah", this.value)
+                    history.pushState(null, '', url);
+                    parametry.rozsah = this.value
+                    nacitaciObrazovkaProOpetovneVykresleni()
+                    mapa()
+                  }
+                }
+
+                document.getElementById("rozsah").parentElement.querySelector("button").onclick = function() {
+                  if(document.getElementById('bod1').value == document.getElementById('bod2').value) {alert('Hodnoty nesmí být stejné.')} else {
+                    document.getElementById("vysledky").innerHTML = "";
+                    url.searchParams.set("rozsah", "vlastni")
+                    url.searchParams.set("procenta", `${document.getElementById('bod1').value}-${document.getElementById('bod2').value}`)
+                    history.pushState(null, '', url);
+                    parametry.urlParams = new URLSearchParams(window.location.search)
+                    nacitaciObrazovkaProOpetovneVykresleni()
+                    mapa()
+                  }
+                }
+              </script>

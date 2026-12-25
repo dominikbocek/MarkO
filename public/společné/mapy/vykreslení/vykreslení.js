@@ -13,7 +13,6 @@ export async function vykresleni_zaklad(geodata) {
         const slouceno = Array.from(obce, ([idObce, okrsky]) => {
 
         const geometrie = topojson.mergeArcs(geodata, okrsky)
-        window.geometrie = geometrie
 
         geometrie.id = idObce
         // u komunálních voleb neúčinné

@@ -7,8 +7,8 @@ export async function vykresleni_komunalni_volby_celostat(svg) {
 
   const legendaelement = d3.select("#legenda")
 
-  const data = await nactenimapy(`/volby/${parametry.volby}/volebni_okrsky-topo.json`)
-  const csv = await nactenicsv(`/volby/${parametry.volby}/účast.csv`)
+  const data = await nactenimapy(`/volby/${parametry.název}/volebni_okrsky-topo.json`)
+  const csv = await nactenicsv(`/volby/${parametry.název}/účast.csv`)
 
   const subunits = await vykresleni_zaklad(data)
 
@@ -31,5 +31,7 @@ export async function vykresleni_komunalni_volby_celostat(svg) {
 
   legenda_skala(legendaelement, procentualnirozsah)
 
-  return true
+  return {
+    subunits: subunits
+  }
 }
