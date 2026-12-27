@@ -68,7 +68,7 @@
                 <ul class="dark:text-white/90" style="list-style: circle; text-align: left; margin: 0 20%;" id="seznam-voleb">
                 <%
                     for (var i = 0; i < seznam.length ; i++) {%>
-                        <li><a href="/volby/<%= cesty[i] %>/" target="_blank"><%= seznam[i] %></a>
+                        <li><a href="/volby/<%= seznam[i]['cesta'] %>/" target="_blank"><%= seznam[i]['název'] %></a>
                     <% } %>
                 </ul>
               </div>
