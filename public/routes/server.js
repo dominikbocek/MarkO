@@ -53,15 +53,17 @@ function server() {
     });
 
     app.use((err, req, res, next) => {
-        console.log(`chyba: ${err}`)
         if (err.statusCode === 500 || err.status === 500) {
             chyby.chyba(err.stack)
-            if(err.message == "Neznámý druh voleb.") {
-                return res.status(err.statusCode).send(`<pre>${err.stack}</pre>`)
+            if(err.method == "post") {
+                return res.status(500).send(`<pre>${err.stack}</pre>`)
             }
             return res.status(err.statusCode).render(`${cwd()}/společné/chyby/chyba.ejs`, {status: err.statusCode});
         } else if (err.statusCode === 404 || err.status === 404) {
             chyby.chyba(err)
+            if(err.method == "post") {
+                return res.status(404).send(`<pre>${err.stack}</pre>`)
+            }
             return res.status(err.statusCode).render(`${cwd()}/společné/chyby/chyba.ejs`, {status: err.statusCode});
         } else {
             console.log(err)

@@ -16,7 +16,7 @@ const adresarNastaveni = `${cwd()}/centrum stahování/nastavení`
 const adresar_sad = `${cwd()}/../sada`
 const souboryNastaveni = [{sekce: "datove_sady", soubor: "sady.json"}, {sekce: "okrskove_mapy", soubor: "mapy.json"}, {sekce: "vrstvy", soubor: "vrstvy.json"}]
 
-router.get('/vypsat-volby', (req, res, next) => {
+router.get('/vypsat-volby', async (req, res, next) => {
     let nastaveni
     if(!fs.existsSync(`${adresarNastaveni}/sady.json`)) {
         nastaveni = JSON.parse(`{"data-na-vyzadani": "Jean Yioudalini", "smazat-po-pouziti": "Jean Yioudalini"}`)
@@ -25,23 +25,56 @@ router.get('/vypsat-volby', (req, res, next) => {
     }
 
     if(nastaveni["data-na-vyzadani"] == false) {
-        exec(`python3 "${cwd()}/../společné/zobrazit_volby.py"`, (error, stdout, stderr) => {
-            if (error) {
-                chyby.chyba(error)
-                throw new chyby.AppError("chyba seznamu voleb", 500)
-            }
-            if (stderr) {
-                chyby.chyba(stderr)
-                throw new chyby.AppError("chyba seznamu voleb", 500)
-            }
+        let command = `python3 "${cwd()}/../společné/zobrazit_volby.py"`
+        function spustit() {
+            return new Promise((resolve, reject) => {
+                exec(command, (error, stdout, stderr) => {
+                    if (error) {
+                        return reject("Nepodařilo se načíst seznam voleb kvůli chybě: " + error)
+                    }
+                    if (stderr) {
+                        return reject("Nepodařilo se načíst seznam voleb kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                    }
 
-            res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb: stdout, nastaveni})
-        });
+                    res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb: stdout, nastaveni})
+                })
+            }
+        )}
+
+        try {
+            await spustit()
+        }
+        catch(error) {
+            console.log(error)
+            throw new chyby.AppError(error, 500, "post")
+        }
     } else {
         let seznamvoleb = "{}"
         res.render(`${cwd()}/webMarkO/prvnifaze.ejs`, {seznamvoleb, nastaveni})
     }
 });
+
+const storage = multer.diskStorage({destination: `${cwd()}/společné/mapy/vrstvy`, filename: (req, file, cb) => {
+      cb(null, `${Buffer.from(file.originalname, 'latin1').toString('utf8')}`);
+    }})
+
+router.post("/nahrat", multer({storage}).single('soubor'), (req, res, next) => {
+    let vrstvy = JSON.parse(fs.readFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`))
+
+    let nova_vrstva = {}
+    nova_vrstva["název"] = req.body.nazev
+    nova_vrstva["volby"] = req.body.volby
+    nova_vrstva["oblast"] = req.body.oblast
+    nova_vrstva["selector"] = req.body.nazev
+    nova_vrstva["url"] = `/společné/mapy/vrstvy/${Buffer.from(req.file.originalname, 'latin1').toString('utf8')}`
+    nova_vrstva["puvodniurl"] = req.body.url
+
+    vrstvy.push(nova_vrstva)
+
+    fs.writeFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`, JSON.stringify(vrstvy))
+
+    res.redirect(req.headers.referer)
+})
 
 router.get('/centrum-stahovani/', (req, res, next) => {
     let nastaveni = function() {if(req.query.sekce !== undefined) {
@@ -214,7 +247,7 @@ function vyberverzi(info) {
 
 // lockfile: https://stackoverflow.com/a/185473
 
-router.post('/okrskove-mapy', (req, res, next) => {
+router.post('/okrskove-mapy', async (req, res, next) => {
     // ověření řádného dokončení nefunguje
     let volby = req.body.volby;
     let kolo = req.body.kolo //pouze pro prezidentské volby
@@ -222,11 +255,63 @@ router.post('/okrskove-mapy', (req, res, next) => {
 
     const info = pomocnefunkce.nacistJSON(volby)
 
+    let mapa = function() {
+        return new Promise((resolve, reject) => {
+            exec(`python3 "${cwd()}/../společné/vybrat_mapu.py" --volby "${info["název"]}"`, (error, stdout, stderr) => {
+                if(error) {
+                    return reject("Nepodařilo se detekovat mapový podklad kvůli chybě: " + error)
+                }
+
+                if(stderr) {
+                    return reject("Nepodařilo se detekovat mapový podklad kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+
+                return stdout
+            })
+        })
+    }
+
+    try {
+        mapa = JSON.parse(mapa)
+    } catch (error) {
+        throw new chyby.AppError(error)
+    }
+
+
+
     if((info["druh"] == "prezidentské" && kolo == undefined) || (info["druh"] == "komunální" && obec == undefined)) {
         return res.render(`${cwd()}/webMarkO/komunal_a_prezident.ejs`, {info, volby})
     }
 
     let verzeprogramu = vyberverzi(info)
+
+    let nastaveniSady = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
+    let nastaveniMapy = JSON.parse(fs.readFileSync(`${adresarNastaveni}/mapy.json`))
+
+    function spustit(command) {
+        return new Promise((resolve, reject) => {
+            exec(command, (error, stdout, stderr) => {
+                if(error) {
+                    return reject("Nepodařilo se vytvořit mapu kvůli chybě: " + error)
+                }
+                if(stderr) {
+                    return reject("Nepodařilo se vytvořit mapu kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+
+                if(nastaveniSady["smazat-po-pouziti"]) {
+                    fs.rmdirSync(`${cwd()}/../sada/${req.body.volby}`)
+                }
+
+                /*if(nastaveniMapy["smazat-po-pouziti"]) {
+                    fs.rmdirSync(`${cwd()}/../okrsky/`) // sem přijde proměnná obsahující mapu přiřazenou k zadaným volbám
+                }*/
+
+                let zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
+                res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo, obec})
+            })
+        
+        })
+    }
 
     if(info["druh"] == "komunální") {
         if(fs.existsSync(`${cwd()}/volby/${volby}/obce/${obec}/volebni_okrsky-topo.json`)) {
@@ -236,30 +321,12 @@ router.post('/okrskove-mapy', (req, res, next) => {
 
         let command = `cd "${cwd()}/../obce/" && bash ./volebni_mapy.sh -n "${volby}" "" ${obec}`
 
-        return exec(command, (error, stdout, stderr) => {
-            if(error) {
-                chyby.chyba(`${error}\n${command}`)
-                return res.status(500).send(error)
-            }
-            if(stderr) {
-                chyby.chyba(`${stderr}\n${command}`)
-                return res.status(500).send(stderr)
-            }
-
-            let nastaveniSady = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
-            let nastaveniMapy = JSON.parse(fs.readFileSync(`${adresarNastaveni}/mapy.json`))
-
-            if(nastaveniSady["smazat-po-pouziti"]) {
-                fs.rmdirSync(`${cwd()}/../sada/${req.body.volby}`)
-            }
-
-            /*if(nastaveniMapy["smazat-po-pouziti"]) {
-                fs.rmdirSync(`${cwd()}/../okrsky/`) // sem přijde proměnná obsahující mapu přiřazenou k zadaným volbám
-            }*/
-
-            let zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
-            res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, obec})
-        })
+        try{
+            await spustit(command)
+        }
+        catch(error) {
+            throw new chyby.AppError(error, 500, "post")
+        }
     }
 
     let prezident //pouze pro prezidentské volby
@@ -271,49 +338,16 @@ router.post('/okrskove-mapy', (req, res, next) => {
     }
 
     let command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -n "${volby}"`
-        
-    return exec(command, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send("chyba při vytváření mapy")
-            //(function() {throw new chyby.AppError("Nepodařilo se vytvořit mapu", 500)})() shodí to celý program
-        }
-        if (stderr) {
-            chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send("chyba při vytváření mapy")
-            //(function() {throw new chyby.AppError("Nepodařilo se vytvořit mapu", 500)})()
-        }
 
-        console.log(`test: ${stdout} test`)
-
-        let zprava = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/${prezident}/vitez" target="_blank">sem</a>.`
-        res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo});
-    });
+    try {
+        await spustit(command)
+    }
+    catch(error) {
+        throw new chyby.AppError(error, 500, "post")
+    }
 });
 
-const storage = multer.diskStorage({destination: `${cwd()}/společné/mapy/vrstvy`, filename: (req, file, cb) => {
-      cb(null, `${Buffer.from(file.originalname, 'latin1').toString('utf8')}`);
-    }})
-
-router.post("/nahrat", multer({storage}).single('soubor'), (req, res, next) => {
-    let vrstvy = JSON.parse(fs.readFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`))
-
-    let nova_vrstva = {}
-    nova_vrstva["název"] = req.body.nazev
-    nova_vrstva["volby"] = req.body.volby
-    nova_vrstva["oblast"] = req.body.oblast
-    nova_vrstva["selector"] = req.body.nazev
-    nova_vrstva["url"] = `/společné/mapy/vrstvy/${Buffer.from(req.file.originalname, 'latin1').toString('utf8')}`
-    nova_vrstva["puvodniurl"] = req.body.url
-
-    vrstvy.push(nova_vrstva)
-
-    fs.writeFileSync(`${cwd()}/společné/mapy/vrstvy/vrstvy.json`, JSON.stringify(vrstvy))
-
-    res.redirect(req.headers.referer)
-})
-
-router.post('/kandidujici-subjekty', (req, res, next) => {
+router.post('/kandidujici-subjekty', async (req, res, next) => {
     let volby = req.body.volby;
     let seznam = req.body.seznam //???
     let vytvorit = req.body.vytvorit
@@ -328,6 +362,20 @@ router.post('/kandidujici-subjekty', (req, res, next) => {
 
     let command
 
+    function spustit() {
+        return new Promise((resolve, reject) => {
+            exec(command, (error, stdout, stderr) => {
+                if (error) {
+                    return reject("Nepodařilo se vypsat seznam subjektů kvůli chybě: " + error)
+                }
+                if (stderr) {
+                    return reject("Nepodařilo se vypsat seznam subjektů kvůli chybě " + stderr + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+                res.render(`${cwd()}/webMarko/tretifaze.ejs`, {volby, subjekty: `${stdout}`, info, kolo, obec, vytvorit, druh_map});
+            })
+        })
+    }
+
     if(info["druh"] == "komunální") {
         if(druh_map == "vítězné") {
             command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" ${obec} "základ+koalice" ano`
@@ -335,17 +383,12 @@ router.post('/kandidujici-subjekty', (req, res, next) => {
             command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" ${obec} "všechno" ano`
         }
 
-        return exec(command, (error, stdout, stderr) => {
-            if (error) {
-                chyby.chyba(`${error}\n${command}`)
-                return res.status(500).send(error)
-            }
-            if (stderr) {
-                chyby.chyba(`${stderr}\n${command}`)
-                return res.status(500).send(stderr)
-            }
-            res.render(`${cwd()}/webMarko/tretifaze.ejs`, {volby, subjekty: `${stdout}`, info, kolo, obec, vytvorit, druh_map});
-        })
+        try{
+            await spustit()
+        }
+        catch(error) {
+            throw new chyby.AppError(error, 500, "post")
+        }
     }
 
     if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"}
@@ -355,21 +398,15 @@ router.post('/kandidujici-subjekty', (req, res, next) => {
         command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" "všechno" ano`
     }
 
-    exec(command, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send(error)
-        }
-        if (stderr) {
-            chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send(stderr)
-        }
-
-        res.render(`${cwd()}/webMarko/tretifaze.ejs`, {volby, subjekty: `${stdout}`, kolo, info, vytvorit, druh_map});
-    });
+    try{
+        await spustit()
+    }
+    catch(error) {
+        throw new chyby.AppError(error, 500, "post")
+    }
 });
 
-router.post('/samostatne-mapy', (req, res, next) => {
+router.post('/samostatne-mapy', async (req, res, next) => {
     let volby = req.body.volby;
     let cisla = req.body.cisla
     let kolo = req.body.kolo
@@ -396,20 +433,31 @@ router.post('/samostatne-mapy', (req, res, next) => {
             throw new chyby.AppError("Neznámý druh voleb.", 500)
     }
 
-    return exec(command, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send(error)
-        }
-        if (stderr) {
-            chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send(stderr)
-        }
-        res.send(`Vytvoření map dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/${prezident}/samostatné/" target="_blank">sem</a>.`);
-    });
+
+    function spustit() {
+        return new Promise((resolve, reject) => {
+            exec(command, (error, stdout, stderr) => {
+                if (error) {
+                    return reject("Nepodařilo se vytvořit mapu kvůli chybě: " + error)
+                }
+                if (stderr) {
+                    return reject("Nepodařilo se vytvořit mapu kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+
+                res.send(`Vytvoření map dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/${prezident}/samostatné/" target="_blank">sem</a>.`);
+            });
+        })
+    }
+
+    try{
+        await spustit()
+    }
+    catch(error) {
+        throw new chyby.AppError(error)
+    }
 });
 
-router.post('/koalice', (req, res, next) => {
+router.post('/koalice', async (req, res, next) => {
     let cisla = req.body.cisla
     let druh_map = req.body.druh_map
     let volby = req.body.volby
@@ -454,48 +502,57 @@ router.post('/koalice', (req, res, next) => {
             throw new chyby.AppError("Neznámý druh voleb.", 500)
     }
 
-    exec(command, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send(error)
-        }
-        if (stderr) {
-            chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send(stderr)
-        }
-        res.send(odpoved);
-    });
+    function spustit() {
+        return new Promise((resolve, reject) => {
+            exec(command, (error, stdout, stderr) => {
+                if (error) {
+                    return reject("Nepodařilo se vytvořit koalice kvůli chybě: " + error)
+                }
+                if (stderr) {
+                    return reject("Nepodařilo se vytvořit koalice kvůli chybě " + stderr + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+                res.send(odpoved);
+            })
+        })
+    }
+
+    try{
+        await spustit()
+    }
+    catch(error) {
+        throw new chyby.AppError(error, 500, "post")
+    }
 });
 
-router.get("/volby", (req, res, next) => {
+router.get("/volby", async (req, res, next) => {
     let command = `python3 "${cwd()}/zobrazit_zpracované_volby.py"`
-    var seznam = execSync(`python3 "${cwd()}/zobrazit_zpracované_volby.py"`, (error, stdout, stderr) => {
-            if (error) {
-                chyby.chyba(`${error}\n${command}`)
-                return res.status(500).send(error)
-            }
-            if (stderr) {
-                chyby.chyba(`${stderr}\n${command}`)
-                return res.status(500).send(stderr)
-            }
+    function spustit() {
+        return new Promise((resolve, reject) => {
+            exec(command, (error, stdout, stderr) => {
+                if (error) {
+                    return reject("Nepodařilo se zobrazit seznam zpracovaných voleb kvůli chybě: " + error)
+                }
+                if (stderr) {
+                    return reject("Nepodařilo se zobrazit seznam zpracovaných voleb kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
+                }
+
+                return resolve(eval(stdout)) // JSON neuznává apostrofy, která používá Python
+            })
         })
+    }
 
-    command = `python3 "${cwd()}/zobrazit_zpracované_volby.py" --cesta ano`
-    var cesty = execSync(`python3 "${cwd()}/zobrazit_zpracované_volby.py" --cesta ano`, (error, stdout, stderr) => {
-        if (error) {
-            chyby.chyba(`${error}\n${command}`)
-            return res.status(500).send(error)
-        }
-        if (stderr) {
-            chyby.chyba(`${stderr}\n${command}`)
-            return res.status(500).send(stderr)
-        }
-    })
+    let volby
 
-    seznam = eval(seznam.toString())
-    cesty = eval(cesty.toString())
+    try{
+        volby = await spustit()
+    }
+    catch(error) {
+        throw new chyby.AppError(error, 500)
+    }
 
-    res.render(`${cwd()}/společné/volby/tailadmin/seznam.html`, {seznam:seznam, cesty:cesty});
+    console.log(volby)
+
+    res.render(`${cwd()}/společné/volby/tailadmin/seznam.html`, {seznam: volby});
 })
 
 router.use("/volby", volby)

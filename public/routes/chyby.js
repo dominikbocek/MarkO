@@ -3,9 +3,10 @@
 ///////////////////////
 
 class AppError extends Error {
-  constructor(message, statusCode) {
+  constructor(message, statusCode, method = "get") {
     super(message);
     this.statusCode = statusCode;
+    this.method = method
   }
 }
 
