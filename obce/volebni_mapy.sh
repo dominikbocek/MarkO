@@ -1,5 +1,5 @@
 #!/bin/bash
-# MarkO: program na vytváření volebních map - verze pro obecní volby - RC 4
+# MarkO: program na vytváření volebních map - verze pro obecní volby
 # https://www.shellcheck.net/
 
 #############################
@@ -10,6 +10,8 @@
 # zdroje: RÚIAN - otestováno a funkční, podklady pro volby - otestováno a funkční, vlastní podklady - netestováno
 # rozšíření nápovědy???
 # datum.csv není součástí sady, ale je nutný pro odstranění duplicit u případných pozdějších doplňovacích voleb apod.
+
+adresar_instalace="$(dirname "$0")"
 
 if [ `uname -s` == "Darwin" ]; then
    PATH=$PATH:/Applications/MarkO/public/node_modules/.bin
@@ -28,9 +30,7 @@ Overeni_souboru() {
          exit 1
       fi
    done
-   adresar_voleb="$(realpath "../public/volby")/$sada"
-   adresar_instalace="$(realpath .)"
-   cp "$(pwd)/../sada/$sada/info.json" "$adresar_voleb/info.json"
+   adresar_voleb="$adresar_instalace/../public/volby/$sada"
 }
 
 # Přidružené scripty
@@ -40,15 +40,15 @@ Overeni_souboru() {
 
 # Informace
 
-source ../společné/info.sh
+source "$adresar_instalace/../společné/info.sh"
 
 # Pomocné funkce
 
-source ./pomocne.sh
+source "$adresar_instalace/pomocne.sh"
 
 # Nápověda
 
-source ./nápověda.sh
+source "$adresar_instalace/nápověda.sh"
 
 ############################################################
 # Hlavní program                                           #
@@ -92,6 +92,7 @@ case $1 in
       fi
       Overeni_souboru "$2"
       mkdir -p "$adresar_voleb/obce"
+      cp "$adresar_instalace/../sada/$2/info.json" "$adresar_voleb/info.json"
       cd "$adresar_voleb"
       python3 "$adresar_instalace/účast.py" --volby "$2"
       ;;

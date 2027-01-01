@@ -35,4 +35,4 @@ for polozka in jsonreaddatabaze:
             navrat["rok"] = polozka["rok"]
             navrat["url"] = polozka["url"]
 
-print(navrat)
+print(json.dumps(navrat))

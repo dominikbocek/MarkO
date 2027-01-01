@@ -7,19 +7,21 @@
 # Přidružené scripty
 # URL
 
+adresar_instalace="$(dirname "$0")"
+
 if [ `uname -s` == "Darwin" ]; then
    PATH=$PATH:/Applications/MarkO/public/node_modules/.bin
 fi
 
-source ../společné/urlencode.sh
+source "$adresar_instalace/../společné/urlencode.sh"
 
 # Pomocné funkce
 
-source ./pomocne.sh
+source "$adresar_instalace/pomocne.sh"
 
 # Nápověda
 
-source ./nápověda.sh
+source "$adresar_instalace/nápověda.sh"
 
 #############################
 # Hlavní program
@@ -57,8 +59,7 @@ case $1 in
       if [ $# -lt 4 ]; then
          Help_prikazy_samostatne "$1"
       fi
-      adresar_voleb="$(realpath "../public/volby/$2")"
-      adresar_instalace="$(realpath .)"
+      adresar_voleb="$adresar_instalace/../public/volby/$2"
       Overeni_zpracovani "$2" "$4"
       obvody_n_k "$2" "$4"
       ;;
@@ -66,16 +67,14 @@ case $1 in
       if [ $# -lt 4 ]; then
          Help_prikazy_samostatne "$1"
       fi
-      adresar_voleb="$(realpath "../public/volby/$2")"
-      adresar_instalace="$(realpath .)"
+      adresar_voleb="$adresar_instalace/../public/volby/$2"
       Overeni_zpracovani "$2" "$4"
       ;;
    -k) # zpracuje vše, tzn. původní výsledky i koalice, pokud byly vytvořeny (cisloobce-univerzal.csv)
       if [ $# -lt 4 ]; then
          Help_prikazy_samostatne "$1"
       fi
-      adresar_voleb="$(realpath "../public/volby/$2")"
-      adresar_instalace="$(realpath .)"
+      adresar_voleb="$adresar_instalace/../public/volby/$2"
       Overeni_zpracovani "$2" "$4"
       obvody_n_k "$2" "$4" ano
       ;;

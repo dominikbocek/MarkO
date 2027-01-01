@@ -18,6 +18,7 @@ case $1 in
       fi
       Overeni "$2"
       mkdir -p "$adresar_voleb"
+      cp "$adresar_instalace/../sada/$2/info.json" "$adresar_voleb/info.json"
       ;;
    -s) # vypíše volební subjekty
       if [ $# -lt 4 ]; then

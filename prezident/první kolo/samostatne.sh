@@ -4,6 +4,8 @@
 # Nápověda #
 ############
 
+adresar_instalace="$(dirname "$0")"
+
 # Ověření
 Overeni() {
    local volby="$1"
@@ -11,25 +13,24 @@ Overeni() {
       echo "Nezadali jste žádné volby."
       exit
    fi
-   adresar_voleb="$(realpath "../../public/volby/$volby/první kolo")"
-   adresar_instalace="$(realpath .)"
+   adresar_voleb="$adresar_instalace/../../public/volby/$volby/první kolo"
 }
 
 # Přidružené scripty
 # URL
 
-source ../../společné/urlencode.sh
+source "$adresar_instalace/../../společné/urlencode.sh"
 
 # Informace
 
-source ../../společné/info.sh
+source "$adresar_instalace/../../společné/info.sh"
 
 # Nápověda
 
-source ./nápověda.sh
+source "$adresar_instalace/nápověda.sh"
 
 ############################################################
 # Hlavní program                                           #
 ############################################################
 
-source "../../společné/kraje sněmovna prezident/samostatne/společný základ.sh"
+source "$adresar_instalace/../../společné/kraje sněmovna prezident/samostatne/společný základ.sh"

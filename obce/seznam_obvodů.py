@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 import pandas as pd
 import argparse
 
@@ -21,3 +22,8 @@ if vypsat == "kód":
     print(obvody_df["KODZASTUP"].to_list())
 if vypsat == "název":
     print(obvody_df["NAZEVZAST"].to_list())
+elif vypsat == "vše":
+    vystup = {}
+    vystup["kód"] = obvody_df["KODZASTUP"].to_list()
+    vystup["název"] = obvody_df["NAZEVZAST"].to_list()
+    print(json.dumps(vystup))
