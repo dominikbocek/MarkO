@@ -3,7 +3,7 @@
 switch (info["druh"]) {
         case "sněmovní":
         case "krajské":
-            switch(typzobrazeni) {
+            switch(info.typzobrazeni) {
                 case "normální":
                     urlvykresleni = "/společné/mapy/vykreslení/společné/vítěz.js"
                     urlparametry = "/společné/mapy/parametry/podle voleb/parametry-celostát-a-kraje.js"
@@ -23,7 +23,7 @@ switch (info["druh"]) {
             }
         break;
         case "prezidentské":
-            switch(typzobrazeni) {
+            switch(info.typzobrazeni) {
                 case "normální":
                     urlvykresleni = "/společné/mapy/vykreslení/společné/vítěz.js"
                     urlparametry = "/společné/mapy/parametry/podle voleb/parametry-celostát-a-kraje.js"
@@ -43,7 +43,7 @@ switch (info["druh"]) {
             }
         break;
         case "komunální":
-            switch(typzobrazeni) {
+            switch(info.typzobrazeni) {
                 case "normální":
                     urlvykresleni = "/společné/mapy/vykreslení/společné/vítěz.js"
                     urlparametry = "/společné/mapy/parametry/podle voleb/parametry-obce.js"
