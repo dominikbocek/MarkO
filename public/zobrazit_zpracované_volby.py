@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 
 sys.stdout.reconfigure(encoding='utf-8')
 sys.stderr.reconfigure(encoding='utf-8')
@@ -28,5 +29,4 @@ for d in filtr_slozek:
         polozka["cesta"] = d
         seznam.append(polozka)
 
-#print(seznam)
-print(seznam)
+print(json.dumps(seznam))
