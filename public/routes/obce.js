@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router({mergeParams: true});
 const { chdir, cwd } = require('node:process');
-const { exec, execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const pomocnefunkce = require("./pomocne.js")
-const { obce_obvody_vsechny_volby } = require("./zobrazeni_map.js")
+const { obce_obvody_vsechny_volby } = require("./zobrazeni_map.js");
+const { AppError } = require('./chyby.js');
 
 // Rozcestník obcí pro zobrazení výsledků za jednotlivé obce
 
@@ -50,42 +51,75 @@ legenda.get(["/vysledky_cr.json", "/vysledky_cr2.json"], (req, res, next) => {
             }
             break;
         default:
-            throw new chyby.AppError("Neznámý druh voleb.", 500)
+            console.log(info["druh"])
+            throw new AppError("Neznámý druh voleb.", 500)
     }
 
     var filtrovanalegenda
 
     if(req.params.obvod == undefined) {
         if(req.originalUrl.endsWith("vysledky_cr.json")){
-            filtrovanalegenda = execSync(`python3 "${cwd()}/../${verze}/legenda.py" --volby "${req.params.volby}" --kodobec ${req.params.obec}`)
+            try {
+                filtrovanalegenda = execFileSync("python3", [`${cwd()}/../${verze}/legenda.py`, `--volby`, `${req.params.volby}`, `--kodobec`, `${req.params.obec}`])
+            }
+            catch(error) {
+                throw new AppError("Nepodařilo se získat data k legendě.", 500)
+            }
         } else {
-            filtrovanalegenda = execSync(`python3 "${cwd()}/../${verze}/legenda.py" --volby "${req.params.volby}" --koalice "ano" --kodobec ${req.params.obec}`)
+            try {
+                filtrovanalegenda = execFileSync("python3", [`${cwd()}/../${verze}/legenda.py`, `--volby`, `${req.params.volby}`, `--koalice`, `ano`, `--kodobec`, `${req.params.obec}`])
+            }
+            catch(error) {
+                throw new AppError("Nepodařilo se získat data k legendě.", 500)
+            }
         }
     } else {
         if(req.originalUrl.endsWith("vysledky_cr2.json")) {
-            filtrovanalegenda = execSync(`python3 "${cwd()}/../${verze}/legenda.py" --volby "${req.params.volby}" --kodobec ${req.params.obvod}`)
+            try{
+                filtrovanalegenda = execFileSync("python3", [`${cwd()}/../${verze}/legenda.py`, `--volby`, `${req.params.volby}`, `--kodobec`, `${req.params.obvod}`])
+            }
+            catch(error) {
+                throw new AppError("Nepodařilo se získat data k legendě.", 500)
+            }
         } else {
-            filtrovanalegenda = execSync(`python3 "${cwd()}/../${verze}/legenda.py" --volby "${req.params.volby}" --koalice "ano" --kodobec ${req.params.obvod}`)
+            try {
+                filtrovanalegenda = execFileSync("python3", [`${cwd()}/../${verze}/legenda.py`, `--volby`, `${req.params.volby}`, `--koalice`, `ano`, `--kodobec`, `${req.params.obvod}`])
+            }
+            catch(error) {
+                throw new AppError("Nepodařilo se získat data k legendě.", 500)
+            }
         }
     }
 
     return res.send(filtrovanalegenda)
 })
 
-router.get("/:obec/seznam_obvodu.js", (req, res, next) => {
-    let seznam_obvodu = execSync(`python3 "${cwd()}/../obce/seznam_obvodů.py" --obec "${req.params.obec}"`)
+const seznam = express.Router({mergeParams: true})
 
-    let seznam_nazvu_obvodu = execSync(`python3 "${cwd()}/../obce/seznam_obvodů.py" --obec "${req.params.obec}" --vypsat "název"`)
+seznam.get("/seznam_obvodu.js", (req, res, next) => {
+    let info = pomocnefunkce.nacistJSON(req.params.volby)
+    pomocnefunkce.overeni(req, res, next, info)
 
-    seznam_obvodu = eval(seznam_obvodu.toString())
+    let seznam
+    try {
+        seznam = execFileSync("python3", [`${cwd()}/../obce/seznam_obvodů.py`, `--obec`, `${req.params.obec}`, `--vypsat`, `vše`])
+    }
+    catch(error) {
+        throw new AppError("Nepodařilo se získat seznam obvodů.", 500)
+    }
 
-    seznam_nazvu_obvodu = eval(seznam_nazvu_obvodu.toString())
+    seznam = JSON.parse(seznam)
+
+    seznam_obvodu = seznam["kód"]
+
+    seznam_nazvu_obvodu = seznam["název"]
 
     return res.type("text/javascript").render(`${cwd()}/společné/mapy/vykreslení/obvody.ejs`, {seznam_obvodu, seznam_nazvu_obvodu})
 })
 
 router.use("/:obec/", pomocnefunkce.prehled)
 router.use("/:obec/", legenda)
+router.use('/:obec/', seznam)
 router.use("/:obec/:obvod/", pomocnefunkce.prehled)
 router.use("/:obec/:obvod/", legenda)
 

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router({mergeParams: true});
 const { chdir, cwd } = require('node:process');
 const fs = require('fs');
-const { exec, execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const vysledky_obce_ostatni_volby = require("./obce.js")
 const pomocnefunkce = require("./pomocne.js")
 const chyby = require("./chyby.js")
@@ -47,27 +47,34 @@ router.use("/:volby/:kolo/", pomocnefunkce.prehled)
 // seznam pro samostatné mapy //
 ///////////////////////////////
 
-function vypsat_seznam(res, next, slozka) {
-    if (!fs.existsSync(slozka)) {
-        throw new chyby.AppError("Volební subjekty nebyly zpracovány.", 404)
+function vypsat_seznam(req, res, next, slozka) {
+    let info = pomocnefunkce.nacistJSON(req.params.volby)
+
+    pomocnefunkce.overeni(req, res, next, info, "samostatné")
+    
+    var seznam
+    try {
+        seznam = execFileSync("python3", [`${cwd()}/společné/mapy/seznam/seznam-samostatné.py`, "--slozka", slozka])
     }
-    var seznam = execSync(`cd "${slozka}" && python3 "${cwd()}/společné/mapy/seznam/seznam-samostatné.py"`)
+    catch(error) {
+        throw new chyby.AppError("Nepodařilo se vypsat seznam.", 500)
+    }
     
     seznam = seznam.toString()
     return res.type("text/javascript").send(seznam)
 }
 
 router.get('/js/seznam.js/:volby/:kolo/', (req, res, next) => {
-    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/${req.params.kolo}/samostatné`)
+    vypsat_seznam(req, res, next, `${cwd()}/volby/${req.params.volby}/${req.params.kolo}/samostatné`)
 })
 router.get('/js/seznam.js/:volby/', (req, res, next) => {
-    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/samostatné`)
+    vypsat_seznam(req, res, next, `${cwd()}/volby/${req.params.volby}/samostatné`)
 })
 router.get('/js/seznam.js/:volby/obce/:obec/', (req, res, next) => {
-    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/samostatné`)
+    vypsat_seznam(req, res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/samostatné`)
 })
 router.get('/js/seznam.js/:volby/obce/:obec/:obvod/', (req, res, next) => {
-    vypsat_seznam(res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/${req.params.obvod}/samostatné`)
+    vypsat_seznam(req, res, next, `${cwd()}/volby/${req.params.volby}/obce/${req.params.obec}/${req.params.obvod}/samostatné`)
 })
 
 module.exports = router;

@@ -4,9 +4,9 @@
 
 const express = require('express');
 const router = express.Router();
-const { chdir, cwd } = require('node:process');
+const { cwd } = require('node:process');
 const fs = require('fs');
-const { exec, execSync } = require('child_process');
+const { execFile } = require('child_process');
 const multer = require("multer")
 const chyby = require("./chyby.js")
 const volby = require("./mapy-a-volby.js")
@@ -25,10 +25,10 @@ router.get('/vypsat-volby', async (req, res, next) => {
     }
 
     if(nastaveni["data-na-vyzadani"] == false) {
-        let command = `python3 "${cwd()}/../společné/zobrazit_volby.py"`
-        function spustit() {
+        let command = [`${cwd()}/../společné/zobrazit_volby.py`]
+        function spustit(command) {
             return new Promise((resolve, reject) => {
-                exec(command, (error, stdout, stderr) => {
+                execFile("python3", command, (error, stdout, stderr) => {
                     if (error) {
                         return reject("Nepodařilo se načíst seznam voleb kvůli chybě: " + error)
                     }
@@ -42,7 +42,7 @@ router.get('/vypsat-volby', async (req, res, next) => {
         )}
 
         try {
-            await spustit()
+            await spustit(command)
         }
         catch(error) {
             console.log(error)
@@ -255,9 +255,12 @@ router.post('/okrskove-mapy', async (req, res, next) => {
 
     const info = pomocnefunkce.nacistJSON(volby)
 
-    let mapa = function() {
+    let vybranamapa
+
+    function mapa() {
+        let command = [`${cwd()}/../společné/vybrat_mapu.py`, `--volby`, `${info["název"]}`]
         return new Promise((resolve, reject) => {
-            exec(`python3 "${cwd()}/../společné/vybrat_mapu.py" --volby "${info["název"]}"`, (error, stdout, stderr) => {
+            execFile(`python3`, command, (error, stdout, stderr) => {
                 if(error) {
                     return reject("Nepodařilo se detekovat mapový podklad kvůli chybě: " + error)
                 }
@@ -266,18 +269,16 @@ router.post('/okrskove-mapy', async (req, res, next) => {
                     return reject("Nepodařilo se detekovat mapový podklad kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
                 }
 
-                return stdout
+                return resolve(JSON.parse(stdout))
             })
         })
     }
 
     try {
-        mapa = JSON.parse(mapa)
+        vybranamapa = await mapa()
     } catch (error) {
-        throw new chyby.AppError(error)
+        throw new chyby.AppError(error, 500, "post")
     }
-
-
 
     if((info["druh"] == "prezidentské" && kolo == undefined) || (info["druh"] == "komunální" && obec == undefined)) {
         return res.render(`${cwd()}/webMarkO/komunal_a_prezident.ejs`, {info, volby})
@@ -288,9 +289,9 @@ router.post('/okrskove-mapy', async (req, res, next) => {
     let nastaveniSady = JSON.parse(fs.readFileSync(`${adresarNastaveni}/sady.json`))
     let nastaveniMapy = JSON.parse(fs.readFileSync(`${adresarNastaveni}/mapy.json`))
 
-    function spustit(command) {
+    function spustit(command, zprava) {
         return new Promise((resolve, reject) => {
-            exec(command, (error, stdout, stderr) => {
+            execFile("bash", command, (error, stdout, stderr) => {
                 if(error) {
                     return reject("Nepodařilo se vytvořit mapu kvůli chybě: " + error)
                 }
@@ -306,41 +307,53 @@ router.post('/okrskove-mapy', async (req, res, next) => {
                     fs.rmdirSync(`${cwd()}/../okrsky/`) // sem přijde proměnná obsahující mapu přiřazenou k zadaným volbám
                 }*/
 
-                let zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
                 res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo, obec})
             })
         
         })
     }
 
-    if(info["druh"] == "komunální") {
-        if(fs.existsSync(`${cwd()}/volby/${volby}/obce/${obec}/volebni_okrsky-topo.json`)) {
-            let zprava = `Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.`
-            return res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, info, zprava, obec, jizexistuje: true})
-        }
+    let command
+    let zprava
+    
+    switch (info["druh"]) {
+        case "komunální":
+            if(fs.existsSync(`${cwd()}/volby/${volby}/obce/${obec}/volebni_okrsky-topo.json`)) {
+                zprava = `<span>Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
+                return res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, info, zprava, obec, jizexistuje: true})
+            }
 
-        let command = `cd "${cwd()}/../obce/" && bash ./volebni_mapy.sh -n "${volby}" "" ${obec}`
+            zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/obce/${obec}/vitez" target="_blank">sem</a>.</span>`
+            command = [`${cwd()}/../obce/volebni_mapy.sh`, `-n`, `${volby}`, "", `${obec}`]
+            break;
+        case "prezidentské":
+            let prezident //pouze pro prezidentské volby
+            if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"} else {prezident = ""}
 
-        try{
-            await spustit(command)
-        }
-        catch(error) {
-            throw new chyby.AppError(error, 500, "post")
-        }
+            if(fs.existsSync(`${cwd()}/volby/${volby}/${prezident}/volebni_okrsky-simple-topo.json`)) {
+                zprava = `<span>Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/${prezident}/vitez" target="_blank">sem</a>.</span>`
+                return res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo, jizexistuje: true})
+            }
+
+            zprava = `<span>Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="/volby/${volby}/${prezident}/vitez" target="_blank">sem</a>.</span>`
+            command = [`${cwd()}/../${verzeprogramu}/${prezident}/volebni_mapy.sh`, `-n`, `${volby}`]
+            break;
+        case "sněmovní":
+        case "krajské":
+            if(fs.existsSync(`${cwd()}/volby/${volby}/volebni_okrsky-simple-topo.json`)) {
+                zprava = `<span>Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/vitez" target="_blank">sem</a>.</span>`
+                return res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, jizexistuje: true})
+            }
+
+            zprava = `<span>Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/vitez" target="_blank">sem</a>.</span>`
+            command = [`${cwd()}/../${verzeprogramu}/volebni_mapy.sh`, `-n`, `${volby}`]
+            break;
+        default:
+            throw new chyby.AppError("Neznámý druh voleb", 500, "post")
     }
-
-    let prezident //pouze pro prezidentské volby
-    if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"} else {prezident = ""}
-
-    if(fs.existsSync(`${cwd()}/volby/${volby}/${prezident}/volebni_okrsky-simple-topo.json`)) {
-        let zprava = `Mapa okrskových vítězů pro tyto volby už existuje. Pro zobrazení klikněte <a href="/volby/${volby}/${prezident}/" target="_blank">sem</a>.`
-        return res.render(`${cwd()}/webMarko/druhafaze.ejs`, {volby, zprava, info, kolo, jizexistuje: true})
-    }
-
-    let command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -n "${volby}"`
 
     try {
-        await spustit(command)
+        await spustit(command, zprava)
     }
     catch(error) {
         throw new chyby.AppError(error, 500, "post")
@@ -354,7 +367,6 @@ router.post('/kandidujici-subjekty', async (req, res, next) => {
     let druh_map = req.body.druh_map
     let kolo = req.body.kolo
     let obec = req.body.obec
-    let prezident = "."
 
     const info = pomocnefunkce.nacistJSON(volby)
 
@@ -362,9 +374,9 @@ router.post('/kandidujici-subjekty', async (req, res, next) => {
 
     let command
 
-    function spustit() {
+    function spustit(command) {
         return new Promise((resolve, reject) => {
-            exec(command, (error, stdout, stderr) => {
+            execFile("bash", command, (error, stdout, stderr) => {
                 if (error) {
                     return reject("Nepodařilo se vypsat seznam subjektů kvůli chybě: " + error)
                 }
@@ -376,30 +388,37 @@ router.post('/kandidujici-subjekty', async (req, res, next) => {
         })
     }
 
-    if(info["druh"] == "komunální") {
-        if(druh_map == "vítězné") {
-            command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" ${obec} "základ+koalice" ano`
-        } else if(druh_map == "samostatné") {
-            command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" ${obec} "všechno" ano`
-        }
-
-        try{
-            await spustit()
-        }
-        catch(error) {
-            throw new chyby.AppError(error, 500, "post")
-        }
-    }
-
-    if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"}
-    if(druh_map == "vítězné") {
-        command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" "základ+koalice" ano`
-    } else if(druh_map == "samostatné") {
-        command = `cd "${cwd()}/../${verzeprogramu}/${prezident}" && bash ./volebni_mapy.sh -s "${volby}" "všechno" ano`
+    switch (info["druh"]) {
+        case "komunální":
+            if(druh_map == "vítězné") {
+                command = [`${cwd()}/../${verzeprogramu}/volebni_mapy.sh`, `-s`, `${volby}`, `${obec}`, `základ+koalice`, `ano`]
+            } else if(druh_map == "samostatné") {
+                command = [`${cwd()}/../${verzeprogramu}/${prezident}/volebni_mapy.sh`, `-s`, `${volby}`, `${obec}`, `všechno`, `ano`]
+            }
+            break;
+        case "prezidentské":
+            let prezident
+            if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"}
+            if(druh_map == "vítězné") {
+                command = [`${cwd()}/../${verzeprogramu}/${prezident}/volebni_mapy.sh`, `-s`, `${volby}`, `základ+koalice`, `ano`]
+            } else if(druh_map == "samostatné") {
+                command = [`${cwd()}/../${verzeprogramu}/${prezident}/volebni_mapy.sh`, `-s`, `${volby}`, `všechno`, `ano`]
+            }
+            break;
+        case "sněmovní":
+        case "krajské":
+            if(druh_map == "vítězné") {
+                command = [`${cwd()}/../${verzeprogramu}/volebni_mapy.sh`, `-s`, `${volby}`, `${obec}`, `základ+koalice`, `ano`]
+            } else if(druh_map == "samostatné") {
+                command = [`${cwd()}/../${verzeprogramu}/volebni_mapy.sh`, `-s`, `${volby}`, `${obec}`, `všechno`, `ano`]
+            }
+            break;
+        default:
+            throw new chyby.AppError("Neznámý druh voleb", 500, "post")
     }
 
     try{
-        await spustit()
+        await spustit(command)
     }
     catch(error) {
         throw new chyby.AppError(error, 500, "post")
@@ -421,22 +440,23 @@ router.post('/samostatne-mapy', async (req, res, next) => {
         case "prezidentské":
             if (kolo == "1") {prezident = "první kolo"} else if (kolo == "2") {prezident = "druhé kolo"}
             // opatření pro druhé kolo, protože verze programu je osekaná až na kost
-            command = `cd "${cwd()}/../prezident/${prezident}" && bash ./samostatne.sh -n "${volby}"`
+            command = [`${cwd()}/../prezident/${prezident}/samostatne.sh`, `-n`, `${volby}`]
             break;
         case "sněmovní":
-            command = `cd "${cwd()}/../kraje a sněmovna/" && bash ./samostatne.sh -n "${volby}"`
+        case "krajské":
+            command = [`${cwd()}/../kraje a sněmovna/samostatne.sh`, `-n`, `${volby}`]
             break;
         case "komunální":
-            command = `cd "${cwd()}/../obce/" && bash ./samostatne.sh -n "${volby}" "${cisla}" "${obec}"`
+            command = [`${cwd()}/../obce/samostatne.sh`, `-n`, `${volby}`, `${cisla}`, `${obec}`]
             break;
         default:
             throw new chyby.AppError("Neznámý druh voleb.", 500)
     }
 
 
-    function spustit() {
+    function spustit(command) {
         return new Promise((resolve, reject) => {
-            exec(command, (error, stdout, stderr) => {
+            execFile("bash", command, (error, stdout, stderr) => {
                 if (error) {
                     return reject("Nepodařilo se vytvořit mapu kvůli chybě: " + error)
                 }
@@ -450,10 +470,10 @@ router.post('/samostatne-mapy', async (req, res, next) => {
     }
 
     try{
-        await spustit()
+        await spustit(command)
     }
     catch(error) {
-        throw new chyby.AppError(error)
+        throw new chyby.AppError(error, 500, "post")
     }
 });
 
@@ -474,37 +494,37 @@ router.post('/koalice', async (req, res, next) => {
         case "sněmovní":
         case "krajské":
             if(druh_map == "vítězné") {
-                command = `cd "${cwd()}/../kraje a sněmovna/" && bash ./volebni_mapy.sh -k "${volby}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../kraje a sněmovna/volebni_mapy.sh`, `-k`, `${volby}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
                 odpoved = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/vitez?koalice" target="_blank">sem</a>.`
             } else if (druh_map == "samostatné") {
-                command = `cd "${cwd()}/../kraje a sněmovna/" && bash ./volebni_mapy.sh -koalice-samostatne "${volby}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../kraje a sněmovna/volebni_mapy.sh`, `-koalice-samostatne`, `${volby}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
                 odpoved = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/samostatné/" target="_blank">sem</a>.`
             }
             break;
         case "prezidentské":
             if(druh_map == "vítězné") {
-                command = `cd "${cwd()}/../prezident/první kolo" && bash ./volebni_mapy.sh -k "${volby}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../prezident/první kolo/volebni_mapy.sh`, `-k`, `${volby}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
             } else if(druh_map == "samostatné") {
-                command = `cd "${cwd()}/../prezident/první kolo" && bash ./volebni_mapy.sh -koalice-samostatne "${volby}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../prezident/první kolo/volebni_mapy.sh`, `-koalice-samostatne`, `${volby}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
                 odpoved = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/první kolo/samostatné/" target="_blank">sem</a>.`
             }
             break;
         case "komunální": // u odkazů neexistuje podpora pro samosprávné obvody
             if(druh_map == "vítězné") {
-                command = `cd "${cwd()}/../obce/" && bash ./volebni_mapy.sh -k "${volby}" "${obec}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../obce/volebni_mapy.sh`, `-k`, `{volby}`, `${obec}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
                 odpoved = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/obce/${obec}/vitez?koalice" target="_blank">sem</a>.`
             } else if(druh_map == "samostatné") {
-                command = `cd "${cwd()}/../obce/" && bash ./volebni_mapy.sh -koalice-samostatne "${volby}" "${obec}" "${cisla}" "${nazev_koalice}" "${zkratka_koalice}"`
+                command = [`${cwd()}/../obce/volebni_mapy.sh`, `-koalice-samostatne`, `${volby}`, `${obec}`, `${cisla}`, `${nazev_koalice}`, `${zkratka_koalice}`]
                 odpoved = `Vytvoření mapy dokončeno. Pro zobrazení klikněte <a href="volby/${volby}/obce/${obec}/samostatné" target="_blank">sem</a>.`
             }
             break;
         default:
-            throw new chyby.AppError("Neznámý druh voleb.", 500)
+            throw new chyby.AppError("Neznámý druh voleb.", 500, "post")
     }
 
-    function spustit() {
+    function spustit(command) {
         return new Promise((resolve, reject) => {
-            exec(command, (error, stdout, stderr) => {
+            execFile("bash", command, (error, stdout, stderr) => {
                 if (error) {
                     return reject("Nepodařilo se vytvořit koalice kvůli chybě: " + error)
                 }
@@ -517,7 +537,7 @@ router.post('/koalice', async (req, res, next) => {
     }
 
     try{
-        await spustit()
+        await spustit(command)
     }
     catch(error) {
         throw new chyby.AppError(error, 500, "post")
@@ -525,10 +545,10 @@ router.post('/koalice', async (req, res, next) => {
 });
 
 router.get("/volby", async (req, res, next) => {
-    let command = `python3 "${cwd()}/zobrazit_zpracované_volby.py"`
-    function spustit() {
+    let command = [`${cwd()}/zobrazit_zpracované_volby.py`]
+    function spustit(command) {
         return new Promise((resolve, reject) => {
-            exec(command, (error, stdout, stderr) => {
+            execFile("python3", command, (error, stdout, stderr) => {
                 if (error) {
                     return reject("Nepodařilo se zobrazit seznam zpracovaných voleb kvůli chybě: " + error)
                 }
@@ -536,7 +556,7 @@ router.get("/volby", async (req, res, next) => {
                     return reject("Nepodařilo se zobrazit seznam zpracovaných voleb kvůli chybě " + error + "\nChyba byla způsobena výsledkem příkazu: " + command)
                 }
 
-                return resolve(eval(stdout)) // JSON neuznává apostrofy, která používá Python
+                return resolve(JSON.parse(stdout))
             })
         })
     }
@@ -544,7 +564,7 @@ router.get("/volby", async (req, res, next) => {
     let volby
 
     try{
-        volby = await spustit()
+        volby = await spustit(command)
     }
     catch(error) {
         throw new chyby.AppError(error, 500)

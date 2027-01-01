@@ -1,6 +1,6 @@
 function server() {
     const express = require('express');
-    const { exec, execSync } = require('child_process');
+    const { execFile } = require('child_process');
     const { chdir, cwd } = require('node:process');
 
     const chyby = require("./chyby.js")
@@ -78,7 +78,7 @@ function server() {
         }
         if(global.options.gui) {
             console.log("Program se spustí ve vašem výchozím prohlížeči. Pokud se tak nestane, zadejte do prohlížeče RUČNĚ adresu 127.0.0.1")
-            exec(`python3 -m webbrowser http://127.0.0.1:${global.options.port}/`)
+            execFile("python3", [`-m`, `webbrowser`, `http://127.0.0.1:${global.options.port}/`])
         }
     });
 }

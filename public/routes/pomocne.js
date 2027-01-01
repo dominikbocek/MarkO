@@ -1,7 +1,7 @@
 const express = require('express');
 const { chdir, cwd } = require('node:process');
 const fs = require('fs');
-const { exec, execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const chyby = require('./chyby.js');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
@@ -19,6 +19,41 @@ function nacistJSON(volby) {
     } else {
         throw new chyby.AppError("Zadaný soubor neexistuje", 404)
     }
+}
+
+function obce_obvody(req, res, next) {
+    let info_obec
+
+    if(req.params.obvod == undefined) {
+        if(isNaN(req.params.obec)) {
+            throw new chyby.AppError("Neplatný identifikátor obce.", 404)
+        }
+        try {
+            info_obec = execFileSync("python3", [`${cwd()}/../obce/vypsat_obce.py`, `--vyhledat`, `obec`, `--hledanahodnota`, `${req.params.obec}`, `--json`, `ano`])
+        }
+        catch(error) {
+            throw new chyby.AppError("Nepodařilo se získat informace o obci.", 500)
+        }
+    } else {
+        if(isNaN(req.params.obvod)) {
+            throw new chyby.AppError("Neplatný identifikátor obvodu.", 404)
+        }
+        try {
+            info_obec = execFileSync("python3", [`${cwd()}/../obce/vypsat_obce.py`, `--vyhledat`, `obec`, `--hledanahodnota`, `${req.params.obvod}`, `--json`, `ano`])
+        }
+        catch(error) {
+            throw new chyby.AppError("Nepodařilo se získat informace o obvodu.", 500)
+        }
+    }
+
+    try {
+        info_obec = JSON.parse(info_obec) // pokud obec neexistuje v seznamu, prehled se nezobrazí
+    } catch (error) {
+        chyby.chyba(error)
+        throw new chyby.AppError("Obec neexistuje.", 404)
+    }
+
+    return info_obec
 }
 
 function overeni(req, res, next, info, typzobrazeni = "") {
@@ -110,26 +145,7 @@ prehled.get(["/prehled", "/"], (req, res, next) => {
         return res.render(`${cwd()}/společné/volby/volby.ejs`, { info })
     }
 
-    let info_obec
-
-    if(req.params.obvod == undefined) {
-        if(isNaN(req.params.obec)) {
-            throw new chyby.AppError("Neplatný identifikátor obce.", 404)
-        }
-        info_obec = execSync(`python3 "${cwd()}/../obce/vypsat_obce.py" --vyhledat obec --hledanahodnota ${req.params.obec} --json ano`)
-    } else {
-        if(isNaN(req.params.obvod)) {
-            throw new chyby.AppError("Neplatný identifikátor obvodu.", 404)
-        }
-        info_obec = execSync(`python3 "${cwd()}/../obce/vypsat_obce.py" --vyhledat obec --hledanahodnota ${req.params.obvod} --json ano`)
-    }
-
-    try {
-        info_obec = JSON.parse(info_obec.toString()) // pokud obec neexistuje v seznamu, prehled se nezobrazí
-    } catch (error) {
-        chyby.chyba(error)
-        throw new chyby.AppError("Obec neexistuje.", 404)
-    }
+    let info_obec = obce_obvody(req, res, next)
 
     if(req.originalUrl.endsWith("/") || !req.originalUrl.endsWith("/prehled")) {
         return res.redirect(301, req.baseUrl + req.path + "prehled");
@@ -143,16 +159,7 @@ prehled.get(["/prehled", "/"], (req, res, next) => {
         info.lokalita.druh = "obvod"
     }
 
-
-    let seznam_obvodu = execSync(`python3 "${cwd()}/../obce/seznam_obvodů.py" --obec "${req.params.obec}"`)
-
-    let seznam_nazvu_obvodu = execSync(`python3 "${cwd()}/../obce/seznam_obvodů.py" --obec "${req.params.obec}" --vypsat "název"`)
-
-    seznam_obvodu = eval(seznam_obvodu.toString())
-
-    seznam_nazvu_obvodu = eval(seznam_nazvu_obvodu.toString())
-
-    return res.render(`${cwd()}/společné/volby/volby.ejs`, { info , obvody:seznam_obvodu, nazvy:seznam_nazvu_obvodu})
+    return res.render(`${cwd()}/společné/volby/volby.ejs`, { info })
 })
 
 async function stahnout(url, umisteni, res, velikost = undefined) {
@@ -203,4 +210,4 @@ function calculateGitBlobSHA1(filePath) {
         .digest('hex');
 }
 
-module.exports = {nacistJSON, urllomitka, overeni, stahnout, prehled, calculateGitBlobSHA1}
+module.exports = {nacistJSON, urllomitka, overeni, stahnout, obce_obvody, prehled, calculateGitBlobSHA1}
