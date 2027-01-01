@@ -1,22 +1,17 @@
 <!-- zde začíná sekce společná pro všechny druhy map -->
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- d3.js -->
     <script src="/node_modules/d3/dist/d3.min.js"></script>
     <script src="/node_modules/d3-scale-chromatic/dist/d3-scale-chromatic.min.js"></script>
     <script src="/node_modules/topojson-client/dist/topojson-client.min.js"></script>
     <script src="/node_modules/topojson-server/dist/topojson-server.min.js"></script>
-    <!-- další pomocné soubory -->
-    <link rel="stylesheet" href="/společné/mapy/css/styly.css">
-    <link rel="stylesheet" href="/společné/mapy/css/načítání.css">
-    <!-- Google Fonts -->
-    <!-- není potřeba v hlavní mapě, zdroj: https://github.com/susielu/d3-legend/blob/master/d3-legend.js -->
+    <!-- legenda, není potřeba v hlavní mapě, zdroj: https://github.com/susielu/d3-legend/blob/master/d3-legend.js -->
     <script src="/d3-legend.js"></script>
-    <!-- ikony -->
-    <%- include('../icons.ejs'); %>
+    <!-- předevení do PNG a stahování -->
+    <script src="/node_modules/@resvg/resvg-wasm/index.min.js"></script>
+    <script src="/společné/mapy/js/stáhnout_mapu.js"></script>
     <!-- zde končí sekce společná pro všechny druhy map -->
     <%- include("../soubory.ejs") %>
-    <% if(typzobrazeni == "samostatné") {%>
+    <% if(info.typzobrazeni == "samostatné") {%>
     <!-- specifické pro volby, pouze pro samostatné mapy -->
     <%
     switch (info["druh"]) {
@@ -37,14 +32,10 @@
     }
     %>
     <%} %>
-    <script>
-      const parametry = <%- JSON.stringify(info) %>
-      parametry.typzobrazeni = "<%- typzobrazeni %>"
-    </script>
+    <!-- další pomocné soubory -->
+    <link rel="stylesheet" href="/společné/mapy/css/styly.css">
+    <link rel="stylesheet" href="/společné/mapy/css/načítání.css">
     <script src="<%- urlparametry %>"></script>
-    <!-- předevení do PNG a stahování -->
-    <script src="/node_modules/@resvg/resvg-wasm/index.min.js"></script>
-    <script src="/společné/mapy/js/stáhnout_mapu.js"></script>
     <!-- Font Awesome -->
     <link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/all.min.css" />
     <!-- Bootstrap -->

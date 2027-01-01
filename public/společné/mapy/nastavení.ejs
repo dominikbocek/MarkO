@@ -7,7 +7,7 @@ souborynastaveni.forEach(element => {
             <%- include(`nastavení/${element}`) %>
             <% break;
         case "legenda.ejs":%>
-            <% if(typzobrazeni=="samostatné"||typzobrazeni=="účast"?true:false) {%>
+            <% if(info.typzobrazeni=="samostatné"||info.typzobrazeni=="účast"?true:false) {%>
                 <%- include(`nastavení/${element}`) %>
             <% } %>
             <% break;

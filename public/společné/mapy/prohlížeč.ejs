@@ -1,9 +1,9 @@
-    <section>
-      <div id="nacitani">
-        <div class="nacitacianimace"></div>
-        <span>načítání vrstev...</span>
-        <span>načítání mapy...</span>
-      </div>
+    <div id="nacitani">
+      <div class="nacitacianimace"></div>
+      <span>načítání vrstev...</span>
+      <span>načítání mapy...</span>
+    </div>
+    <main>
       <div id="otocit">
         <p>Tak zas po přetočení...</p>
       </div>
@@ -46,7 +46,7 @@
         </div>
         <div id="vyber">
           <!-- začátek sekce pouze pro samostatné mapy -->
-          <% if(typzobrazeni == "samostatné") {%>
+          <% if(info.typzobrazeni == "samostatné") {%>
           <select id="seznam" class="form-select">
             <option disabled selected style="display: none">vyber subjekt</option>
           </select><% } %>
@@ -82,7 +82,7 @@
           <button class="btn" onclick="document.getElementById('info').style.visibility = 'hidden'">Zavřít</button>
         </dialog>
       </figure>
-    </section>
+    </main>
     <script>
       function deepFreeze (o) {
         Object.freeze(o);
@@ -184,7 +184,7 @@
         parametry.popisek = `${parametry.lokalita=="stát"?"ČR":parametry.lokalita.NAZEVZAST}, ${parametry.název}`
         Popisek(parametry.popisek)
       } else {
-        const seznam = await import("<% if(urlseznam !== undefined) {%><%- urlseznam %><%}%>")
+        const seznam = await import("<% if(typeof(urlseznam) !== 'undefined') {%><%- urlseznam %><%}%>")
 
         seznam.seznam()
 

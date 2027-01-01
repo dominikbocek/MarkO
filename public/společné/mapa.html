@@ -2,6 +2,13 @@
 <html lang="cs">
   <head>
     <title><%- info["název"].toUpperCase() %></title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- ikony -->
+    <%- include('icons.ejs'); %>
+    <script>
+      const parametry = <%- JSON.stringify(info) %>
+    </script>
     <%- include('mapy/hlava.ejs'); %>
   </head>
   <body id="body">
@@ -9,7 +16,21 @@
     <script src="/společné/light-dark.js"></script>
     <%- include('mapy/menu.ejs') %>
     
-    <%- include('mapy/prohlížeč.ejs') %>
+    <% if(info.typzobrazeni == "samostatné" && (URLParams.strana == "" || URLParams.strana == undefined)) {
+    %>
+    <main style="height: 100%; width: 100%; display: flex; justify-content: center; align-items: center;">
+      <select name="" id="seznam" class="form-select" onchange="location.href = '?strana=' + this.value">
+        <option disabled selected style="display: none">vyber subjekt</option>
+      </select>
+    </main>
+    <script type="module">
+      import * as seznam from "<%- urlseznam %>"
+      seznam.seznam()
+    </script>
+    <%
+    } else {
+      %><%- include('mapy/prohlížeč.ejs') %><%
+    } %>
     
   </body>
 </html>

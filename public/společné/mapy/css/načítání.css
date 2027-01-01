@@ -50,6 +50,7 @@
     align-content: center;
     justify-items: center;
     z-index: 1;
+    text-align: center;
 }
 
 @media (orientation: portrait) {

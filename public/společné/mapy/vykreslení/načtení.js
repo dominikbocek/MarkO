@@ -1,7 +1,7 @@
 const nacitaciObrazovka = document.getElementById("nacitani")
 
 function chyba(hlaseni, url) {
-  throw new Error(`Chyba při načítání dat: url: ${url}, chyba: ${hlaseni}.`);
+  throw new Error(`Chyba při načítání dat: url: ${url}, chyba: ${hlaseni}.${parametry.typzobrazeni=="samostatné"?"<br><a href='./'>Přejít na seznam subjektů</a>":""}`);
 }
 
 export async function nactenimapy(url) {
