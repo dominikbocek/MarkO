@@ -14,7 +14,8 @@
     <script src="/node_modules/@observablehq/plot/dist/plot.umd.min.js"></script>
     <script src="/node_modules/topojson-client/dist/topojson-client.min.js"></script>
     <script src="/node_modules/topojson-server/dist/topojson-server.min.js"></script>
-    <link rel="icon" href="favicon.ico"><link href="/společné/volby/tailadmin/style.css" rel="stylesheet">
+    <!-- <link rel="icon" href="favicon.ico"> -->
+    <link href="/společné/volby/tailadmin/style.css" rel="stylesheet">
     <script defer src="/společné/volby/tailadmin/bundle.js"></script>
   </head>
   <body
@@ -78,9 +79,7 @@
                 <%- include('./partials/chart/chart-02.html') %>
                 <!-- ====== Chart Two End -->
               </div>
-              <% if(locals.obvody !== undefined) {%>
-                <%- include("../rozcestník-map.ejs") %>
-              <%} %>
+              <%- include("../rozcestník-map.ejs") %>
             </div>
           </div>
         </main>

@@ -1,6 +1,5 @@
 
     <style>
-
             .subunit {
                 cursor: pointer;
             }
@@ -9,98 +8,110 @@
                 color: #d80036;
             }
     </style>
-        <% if(obvody.length > 0 && info['lokalita']['druh'] == "obec")  {%>
-            <section class="col-span-12">
-            <header><h2>Samosprávné městské části/obvody</h2></header>
-            <div style="display: flex;">
-                <aside style="width: 40%;">
-                    <ul id="obvody">
-                        <%
-                            for (var i = 0; i < obvody.length ; i++) {%>
-                                <li><a href="<%= obvody[i] %>/" target="_blank" class="momc-<%= obvody[i] %>"><%= nazvy[i] %></a>
-                                </li>
-                            <% } %>
-                    </ul>
-                </aside>
-                <figure style="width: 60%;">
-                    <div style="width: 100%; display: flex; justify-content: flex-end;">
-                        <svg id="mapa" style="width: 100%; height: inherit;" viewBox="0 0 1450 750"></svg>
-                    </div>
-                </figure>
-            </div>
-        </section>
-        <script type="module">
-            const svg = d3.select("#mapa") // u někomunálních voleb nutnost filtrace
-            const data = await d3.json(<% if(info['druh'] !== 'komunální') {%>"../../volebni_okrsky-simple-topo.json"<%} else {%>"volebni_okrsky-topo.json"<%} %>)
+    <section class="col-span-12" id="sekce-obvody">
+        <header>
+            <h2>Samosprávné městské části/obvody</h2>
+        </header>
+        <div style="display: flex;">
+            <aside style="width: 40%;">
+                <ul id="obvody">
+                </ul>
+            </aside>
+            <figure style="width: 60%;">
+                <div style="width: 100%; display: flex; justify-content: flex-end;">
+                    <svg id="mapa" style="width: 100%; height: inherit;" viewBox="0 0 1450 750"></svg>
+                </div>
+            </figure>
+        </div>
+    </section>
+    <script type="module">
+        import { obvody } from "./seznam_obvodu.js"
+        if(Object.keys(obvody).length == 0) {
+            document.getElementById("sekce-obvody").style.display = "none"
+            throw new Error("žádné obvody")
+        }
 
-            <% if(info.lokalita.druh !== "stát") {
-                %>const id_obce = <%= info['lokalita']['KODZASTUP'] %>
-            <% } %>
+        const svg = d3.select("#mapa") // u někomunálních voleb nutnost filtrace
+        const data = await d3.json(<% if(info['druh'] !== 'komunální') {%>"../../volebni_okrsky-simple-topo.json"<%} else {%>"volebni_okrsky-topo.json"<%} %>)
 
-            const subunits = topojson.feature(data, data.objects.tracts) // obce
+        <% if(info.lokalita.druh !== "stát") {
+            %>const id_obce = <%= info['lokalita']['KODZASTUP'] %>
+        <% } %>
 
-            <% if(info['druh'] !== 'komunální' && info['lokalita']['druh'] !== 'stát') {%>subunits.features = subunits.features.filter(function(element) {return element["properties"]["kod_obec"].startsWith(id_obce)})<% } %>
+        const subunits = topojson.feature(data, data.objects.tracts) // obce
 
-            var projection = d3.geoMercator()
-            .center(d3.geoCentroid(subunits)) //střed obce
-            projection.fitExtent([[0, 0], [1450, 750]], subunits);
+        <% if(info['druh'] !== 'komunální' && info['lokalita']['druh'] !== 'stát') {%>subunits.features = subunits.features.filter(function(element) {return element["properties"]["kod_obec"].startsWith(id_obce)})<% } %>
 
-            var path = d3.geoPath()
-                .projection(projection);
-            let tooltip = d3.select("figure div")
-                .append("div")
-                .style("position", "absolute")
-                .style("visibility", "hidden")
-                .style("background", "white")
-                .style("border", "solid #222 1px")
-                .style("padding", "5px")
-            // vykreslíme obce
-            svg.selectAll(".subunit")
-                .data(subunits.features)
-                .enter().append("path")
-                .attr("class", function(d) { return `subunit ${d.id} momc-${d.id.split("-")[0]}`; })
-                .attr("fill", "#aaa")
-                .attr("stroke", "#888")
-                .attr("stroke-width", "1")
-                .attr("stroke-linejoin", "round")
-                .attr("d", path)
-                .on("mouseover", function () {
-                    this.setAttribute("fill", "#d80036")
-                    if(document.getElementById("obvody").querySelector(`.${this.classList[2]}`) !== null) {
-                        svg.selectAll(`.${this.classList[2]}`).attr("fill", "#d80036")
-                        document.getElementById("obvody").querySelector(`.${this.classList[2]}`).style.color = "#d80036"
-                    } else {
-                        svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
-                    }
-                    })
-                .on("mouseout", function () {
-                    this.setAttribute("fill", "#aaa")
-                    if(document.getElementById("obvody").querySelector(`.${this.classList[2]}`) !== null) {
-                        svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
-                        document.getElementById("obvody").querySelector(`.${this.classList[2]}`).style.color = ""
-                    } else {
-                        svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
-                    }
-                });
+        var projection = d3.geoMercator()
+        .center(d3.geoCentroid(subunits)) //střed obce
+        projection.fitExtent([[0, 0], [1450, 750]], subunits);
+
+        var path = d3.geoPath()
+            .projection(projection);
+        let tooltip = d3.select("figure div")
+            .append("div")
+            .style("position", "absolute")
+            .style("visibility", "hidden")
+            .style("background", "white")
+            .style("border", "solid #222 1px")
+            .style("padding", "5px")
+        // vykreslíme obce
+        svg.selectAll(".subunit")
+            .data(subunits.features)
+            .enter().append("path")
+            .attr("class", function(d) { return `subunit ${d.id} momc-${d.id.split("-")[0]}`; })
+            .attr("fill", "#aaa")
+            .attr("stroke", "#888")
+            .attr("stroke-width", "1")
+            .attr("stroke-linejoin", "round")
+            .attr("d", path)
+            .on("mouseover", function () {
+                this.setAttribute("fill", "#d80036")
+                if(document.getElementById("obvody").querySelector(`.${this.classList[2]}`) !== null) {
+                    svg.selectAll(`.${this.classList[2]}`).attr("fill", "#d80036")
+                    document.getElementById("obvody").querySelector(`.${this.classList[2]}`).style.color = "#d80036"
+                } else {
+                    svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
+                }
+            })
+            .on("mouseout", function () {
+                this.setAttribute("fill", "#aaa")
+                if(document.getElementById("obvody").querySelector(`.${this.classList[2]}`) !== null) {
+                    svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
+                    document.getElementById("obvody").querySelector(`.${this.classList[2]}`).style.color = ""
+                } else {
+                    svg.selectAll(`.${this.classList[2]}`).attr("fill", "#aaa")
+                }
+            });
                 
-                <%
-                            for (var i = 0; i < obvody.length ; i++) {%>
-                                d3.select(`#obvody .momc-<%= obvody[i] %>`)
-                                    .on("mouseover", function() {
-                                        svg.selectAll(`.momc-<%= obvody[i] %>`).attr("fill", "#f00")
-                                        document.getElementById("obvody").querySelector(`.momc-<%= obvody[i] %>`).style.color = "#d80036"
-                                    })
-                                    .on("mouseout", function() {
-                                        svg.selectAll(`.momc-<%= obvody[i] %>`).attr("fill", "#aaa")
-                                        document.getElementById("obvody").querySelector(`.momc-<%= obvody[i] %>`).style.color = ""
-                                    })
-                            <% } %>
+        for (let i = 0; i < Object.keys(obvody).length; i++) {
+            let obvod = obvody[Object.keys(obvody)[i]]
+            let selector = obvod[1]
+            
+            let polozka = document.createElement("li")
+            let odkaz = document.createElement("a")
+            odkaz.href = selector
+            odkaz.target = "_blank"
+            odkaz.innerText = obvod[0]
+            odkaz.classList.add(`momc-${selector}`)
 
-            window.onresize = function() {
-            projection
-                projection.fitExtent([[0, 0], [1450, 750]], subunits);
+            polozka.append(odkaz)
+            document.getElementById("obvody").append(polozka)
+
+            d3.select(`#obvody .momc-${selector} %>`)
+                .on("mouseover", function() {
+                    svg.selectAll(`.momc-${selector} %>`).attr("fill", "#f00")
+                    document.getElementById("obvody").querySelector(`.momc-${selector} %>`).style.color = "#d80036"
+                })
+                .on("mouseout", function() {
+                    svg.selectAll(`.momc-${selector}`).attr("fill", "#aaa")
+                    document.getElementById("obvody").querySelector(`.momc-${selector}`).style.color = ""
+                })
+        }
+
+        window.onresize = function() {
+            projection.fitExtent([[0, 0], [1450, 750]], subunits);
             svg.selectAll(".subunit")
                 .attr("d", path)
             }
         </script>
-        <% } %>
